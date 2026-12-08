@@ -236,6 +236,10 @@ fn validate_app_id(app_id: &str) -> ConfigxResult<()> {
 /// 按进程环境解析全局配置文件路径。
 ///
 /// 规则见 [`resolve_global_file_path_from_env`]。
+///
+/// # Errors
+///
+/// `app_id` 非法，或没有覆盖变量且缺少 `XDG_CONFIG_HOME` 与 `HOME` 时返回错误。
 pub fn resolve_global_file_path(app_id: &str) -> ConfigxResult<PathBuf> {
     resolve_global_file_path_from_env(app_id, env::vars_os())
 }
@@ -389,13 +393,6 @@ pub fn parse_key_value_file(text: &str) -> ConfigxResult<HashMap<String, String>
 
 #[cfg(test)]
 mod tests {
-    #![allow(
-        clippy::unwrap_used,
-        clippy::expect_used,
-        clippy::panic,
-        clippy::unreachable
-    )]
-
     use super::*;
     use crate::ErrorKind;
 
@@ -403,8 +400,7 @@ mod tests {
     fn unique_temp_path(tag: &str) -> PathBuf {
         let nanos = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .map(|elapsed| elapsed.as_nanos())
-            .unwrap_or(0);
+            .map_or(0, |elapsed| elapsed.as_nanos());
         std::env::temp_dir().join(format!(
             "configx-src-test-{}-{}-{nanos}.kv",
             std::process::id(),

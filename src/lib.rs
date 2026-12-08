@@ -82,13 +82,6 @@ pub use watch::{ConfigChange, ConfigSubscription, ConfigWaitOutcome, ConfigWatch
 
 #[cfg(test)]
 mod tests {
-    #![allow(
-        clippy::unwrap_used,
-        clippy::expect_used,
-        clippy::panic,
-        clippy::unreachable
-    )]
-
     #[test]
     fn public_reexports_compose_through_the_crate_root() {
         // 顶层再导出必须可用：以 crate 根路径组装一次最小工作流（不触碰进程环境）。

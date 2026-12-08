@@ -1,17 +1,11 @@
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::unreachable
-)]
 //! SDD 规格对照（特性 002）：把 `docs/标准.md` 的章节条款转成可执行断言。
-//!
-//! // SPEC-MAP: S-1 | 1. 定位 | assert_positioning
-//! // SPEC-MAP: S-2 | 2. 数据与键治理 | assert_data_and_key_governance
-//! // SPEC-MAP: S-3 | 3. 并发与订阅 | assert_concurrency_and_subscription
-//! // SPEC-MAP: S-4 | 4. 配置治理 | assert_config_governance
-//! // SPEC-MAP: S-5 | 5. 验收 | assert_acceptance
-//! // SPEC-MAP: S-6 | 6. 全局配置文件 | assert_global_config_file
+
+// SPEC-MAP: S-1 | 1. 定位 | assert_positioning
+// SPEC-MAP: S-2 | 2. 数据与键治理 | assert_data_and_key_governance
+// SPEC-MAP: S-3 | 3. 并发与订阅 | assert_concurrency_and_subscription
+// SPEC-MAP: S-4 | 4. 配置治理 | assert_config_governance
+// SPEC-MAP: S-5 | 5. 验收 | assert_acceptance
+// SPEC-MAP: S-6 | 6. 全局配置文件 | assert_global_config_file
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -21,6 +15,8 @@ use configx::{
     ConfigxStore, ErrorKind, GlobalFileSource, MemorySource, ENV_ALLOW_EMPTY_SNAPSHOT,
     ENV_GLOBAL_FILE, ENV_REDACT_SECRETS,
 };
+
+fn assert_send_sync<T: Send + Sync>() {}
 
 /// S-1：纯同步 crate——不引入异步运行时、不启动后台线程或文件 watcher；
 /// 读取路径（`get` / `get_typed`）在同步上下文中即可完成。
@@ -42,7 +38,6 @@ fn assert_positioning() {
     assert_eq!(via_dyn.get("k"), Some("v"));
 
     // 纯同步 crate 的主类型必须可跨线程共享（无隐藏的非 Send 状态）。
-    fn assert_send_sync<T: Send + Sync>() {}
     assert_send_sync::<ConfigxStore>();
     assert_send_sync::<ConfigxConfig>();
 }
@@ -270,10 +265,15 @@ fn assert_global_config_file() {
     assert!(store.is_empty(), "构造后不自动读家目录；缺文件贡献 0 键");
 }
 
+#[expect(
+    clippy::expect_used,
+    reason = "测试辅助函数读取 Cargo.toml 失败时立即终止测试"
+)]
 fn package_version() -> String {
     let cargo = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"))
         .expect("Cargo.toml 必须存在");
     let mut in_package = false;
+    let mut found = None;
     for line in cargo.lines() {
         let trimmed = line.trim();
         if trimmed == "[package]" {
@@ -290,10 +290,11 @@ fn package_version() -> String {
                 if let Some(rest) = rest.strip_prefix('=') {
                     let value = rest.trim().trim_matches('"');
                     assert!(!value.is_empty(), "Cargo.toml [package].version 不得为空");
-                    return value.to_string();
+                    found = Some(value.to_string());
+                    break;
                 }
             }
         }
     }
-    panic!("Cargo.toml 缺少 [package].version");
+    found.expect("Cargo.toml 缺少 [package].version")
 }

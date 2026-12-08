@@ -277,13 +277,6 @@ impl fmt::Debug for ConfigxStore {
 
 #[cfg(test)]
 mod tests {
-    #![allow(
-        clippy::unwrap_used,
-        clippy::expect_used,
-        clippy::panic,
-        clippy::unreachable
-    )]
-
     use super::*;
     use crate::watch::{ConfigChange, ConfigWaitOutcome};
     use crate::{ErrorKind, MemorySource};
@@ -416,7 +409,7 @@ mod tests {
     fn reload_failure_keeps_previous_snapshot_and_generation() {
         let source = Arc::new(ScriptedSource::new(Behavior::Pairs(&[("a", "1")])));
         let mut store = ConfigxStore::new();
-        store.register_shared_source(source.clone());
+        store.register_shared_source(Arc::<ScriptedSource>::clone(&source));
         store.reload().expect("首次加载成功");
         let generation = store.generation();
         assert_eq!(store.get("a"), Some("1"));
@@ -436,7 +429,7 @@ mod tests {
             .expect("构建成功");
         let source = Arc::new(ScriptedSource::new(Behavior::Pairs(&[("a", "1")])));
         let mut store = ConfigxStore::from_config(config).expect("from_config 成功");
-        store.register_shared_source(source.clone());
+        store.register_shared_source(Arc::<ScriptedSource>::clone(&source));
         store.reload().expect("非空快照允许");
         let generation = store.generation();
 
@@ -451,7 +444,7 @@ mod tests {
     fn reload_allows_empty_snapshot_by_default_and_stays_healthy() {
         let source = Arc::new(ScriptedSource::new(Behavior::Pairs(&[("a", "1")])));
         let mut store = ConfigxStore::new();
-        store.register_shared_source(source.clone());
+        store.register_shared_source(Arc::<ScriptedSource>::clone(&source));
         store.reload().expect("首次加载成功");
 
         source.set(Behavior::Empty);

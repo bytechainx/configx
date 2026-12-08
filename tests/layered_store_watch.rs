@@ -1,9 +1,3 @@
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::unreachable
-)]
 //! 分层合并、原子重载、配置源解析与 watch 行为。
 
 use std::sync::Arc;
@@ -297,8 +291,7 @@ fn global_file_then_memory_overrides() {
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .map(|elapsed| elapsed.as_nanos())
-            .unwrap_or(0)
+            .map_or(0, |elapsed| elapsed.as_nanos())
     ));
     std::fs::write(&path, "k=file\nonly_file=1\n").unwrap();
     let mut store = ConfigxStore::new();

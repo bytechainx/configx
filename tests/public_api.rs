@@ -1,9 +1,3 @@
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::unreachable
-)]
 //! 公共 API 表面：类型存在性、`Send + Sync`、错误分类、脱敏纯函数、类型化读取与健康检查。
 
 use std::collections::BTreeMap;
@@ -17,6 +11,7 @@ use configx::{
 
 fn assert_send_sync<T: Send + Sync>() {}
 
+#[expect(clippy::expect_used, reason = "测试夹具构造失败时立即终止测试")]
 fn sample_store() -> ConfigxStore {
     let mut store = ConfigxStore::new();
     store.register_source(MemorySource::from_pairs([

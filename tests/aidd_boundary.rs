@@ -1,21 +1,15 @@
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::unreachable
-)]
 //! AIDD 对抗 / 边界用例（特性 002）。
 //!
 //! 候选由 AI 生成，逐条人工复核后仅保留「结论=保留」项；丢弃项登记于 PR 描述。
-//!
-//! // AIDD: 512/513 字节键边界 | 来源=AI | 复核=ZoneCNH/2026-09-22 | 依据=标准.md §2 键长度上界 | 结论=保留
-//! // AIDD: 键含控制字符与换行 | 来源=AI | 复核=ZoneCNH/2026-09-22 | 依据=标准.md §2 控制字符拒绝 | 结论=保留
-//! // AIDD: Unicode 与全角点键 | 来源=AI | 复核=ZoneCNH/2026-09-22 | 依据=标准.md §2 不做键规范化 | 结论=保留
-//! // AIDD: 无变更时的限时等待 | 来源=AI | 复核=ZoneCNH/2026-09-22 | 依据=标准.md §3 不无界阻塞 | 结论=保留
-//! // AIDD: 关闭监听后的 reload | 来源=AI | 复核=ZoneCNH/2026-09-22 | 依据=标准.md §2 失败不改状态 | 结论=保留
-//! // AIDD: 错误消息不回显配置值 | 来源=AI | 复核=ZoneCNH/2026-09-22 | 依据=标准.md §4 秘密不入日志 | 结论=保留
-//! // AIDD: 源暂时返回空内容 | 来源=AI | 复核=ZoneCNH/2026-09-22 | 依据=标准.md §4 空快照策略 | 结论=保留
-//! // AIDD: 8 线程并发读取 | 来源=AI | 复核=ZoneCNH/2026-09-22 | 依据=标准.md §3 单写多读 | 结论=保留
+
+// AIDD: 512/513 字节键边界 | 来源=AI | 复核=ZoneCNH/2026-09-22 | 依据=标准.md §2 键长度上界 | 结论=保留
+// AIDD: 键含控制字符与换行 | 来源=AI | 复核=ZoneCNH/2026-09-22 | 依据=标准.md §2 控制字符拒绝 | 结论=保留
+// AIDD: Unicode 与全角点键 | 来源=AI | 复核=ZoneCNH/2026-09-22 | 依据=标准.md §2 不做键规范化 | 结论=保留
+// AIDD: 无变更时的限时等待 | 来源=AI | 复核=ZoneCNH/2026-09-22 | 依据=标准.md §3 不无界阻塞 | 结论=保留
+// AIDD: 关闭监听后的 reload | 来源=AI | 复核=ZoneCNH/2026-09-22 | 依据=标准.md §2 失败不改状态 | 结论=保留
+// AIDD: 错误消息不回显配置值 | 来源=AI | 复核=ZoneCNH/2026-09-22 | 依据=标准.md §4 秘密不入日志 | 结论=保留
+// AIDD: 源暂时返回空内容 | 来源=AI | 复核=ZoneCNH/2026-09-22 | 依据=标准.md §4 空快照策略 | 结论=保留
+// AIDD: 8 线程并发读取 | 来源=AI | 复核=ZoneCNH/2026-09-22 | 依据=标准.md §3 单写多读 | 结论=保留
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -147,8 +141,7 @@ fn error_messages_never_echo_values() {
     assert_eq!(parse.kind(), ErrorKind::Invalid);
     assert!(
         !parse.to_string().contains("secret-looking-value"),
-        "解析错误只报行号：{}",
-        parse
+        "解析错误只报行号：{parse}"
     );
 
     // TOML 路径同样不得回显值。此前这里只断言 kind()，把「不回显」本身漏掉了——

@@ -28,13 +28,6 @@ pub(crate) fn validate_key(key: &str) -> crate::ConfigxResult<()> {
 
 #[cfg(test)]
 mod tests {
-    #![allow(
-        clippy::unwrap_used,
-        clippy::expect_used,
-        clippy::panic,
-        clippy::unreachable
-    )]
-
     use super::*;
     use crate::{ConfigxError, ErrorKind};
 

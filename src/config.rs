@@ -145,6 +145,10 @@ impl ConfigxConfigBuilder {
 
     /// 设置是否在展示路径上脱敏。
     #[must_use]
+    #[expect(
+        clippy::fn_params_excessive_bools,
+        reason = "公开 builder setter 接受布尔配置开关，保持既有 API 兼容"
+    )]
     pub fn redact_secrets(mut self, redact_secrets: bool) -> Self {
         self.config.redact_secrets = redact_secrets;
         self
@@ -152,6 +156,10 @@ impl ConfigxConfigBuilder {
 
     /// 设置是否允许空快照。
     #[must_use]
+    #[expect(
+        clippy::fn_params_excessive_bools,
+        reason = "公开 builder setter 接受布尔配置开关，保持既有 API 兼容"
+    )]
     pub fn allow_empty_snapshot(mut self, allow_empty: bool) -> Self {
         self.config.allow_empty_snapshot = allow_empty;
         self
@@ -231,13 +239,6 @@ fn parse_bool(name: &str, value: &str) -> ConfigxResult<bool> {
 
 #[cfg(test)]
 mod tests {
-    #![allow(
-        clippy::unwrap_used,
-        clippy::expect_used,
-        clippy::panic,
-        clippy::unreachable
-    )]
-
     use super::*;
     use crate::ErrorKind;
 

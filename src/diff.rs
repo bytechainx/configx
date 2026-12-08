@@ -54,13 +54,6 @@ pub fn diff_snapshots(
 
 #[cfg(test)]
 mod tests {
-    #![allow(
-        clippy::unwrap_used,
-        clippy::expect_used,
-        clippy::panic,
-        clippy::unreachable
-    )]
-
     use super::*;
 
     fn snapshot(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {

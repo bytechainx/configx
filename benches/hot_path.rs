@@ -1,8 +1,7 @@
-#![allow(
-    clippy::unwrap_used,
+#![expect(
     clippy::expect_used,
-    clippy::panic,
-    clippy::unreachable
+    clippy::print_stdout,
+    reason = "基准测试程序允许 expect 断言并向 stdout 打印耗时统计"
 )]
 //! configx 热路径基准测试。
 //!

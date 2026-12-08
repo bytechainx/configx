@@ -150,13 +150,6 @@ pub type ConfigxResult<T> = Result<T, ConfigxError>;
 
 #[cfg(test)]
 mod tests {
-    #![allow(
-        clippy::unwrap_used,
-        clippy::expect_used,
-        clippy::panic,
-        clippy::unreachable
-    )]
-
     use super::*;
 
     #[test]

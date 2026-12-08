@@ -1,27 +1,21 @@
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::unreachable
-)]
 //! TDD 行为契约（特性 002）。
 //!
 //! 下表逐条登记 `specs/features/002-*/contracts/public-api-contract.md` 中 configx 的全部入口。
 //! 公开 API 已存在，先写断言只能得到假断言，因此每条入口都在 `/tmp` 的变异副本上
 //! 观测过红、再在本树观测绿；变异描述与复现命令见 PR 描述。
-//!
-//! // TDD-PROBE: ConfigxConfig::from_env | 变异：FOUNDATIONX_CONFIGX_REDACT_SECRETS=off 被忽略 | 红=from_env_reads_prefixed_switches | 绿=from_env_reads_prefixed_switches
-//! // TDD-PROBE: ConfigxConfig::from_toml | 变异：TOML 语法错误被当作默认配置吞掉 | 红=from_toml_partial_and_fail_fast | 绿=from_toml_partial_and_fail_fast
-//! // TDD-PROBE: ConfigxConfig::validate | 变异：validate 恒返回 Conflict | 红=validate_is_total_over_boolean_fields | 绿=validate_is_total_over_boolean_fields
-//! // TDD-PROBE: ConfigxStore::new | 变异：new 预置一个已加载源 | 红=store_new_is_empty_and_unhealthy | 绿=store_new_is_empty_and_unhealthy
-//! // TDD-PROBE: ConfigxStore::register_source | 变异：后注册源优先级反转 | 红=register_source_later_wins | 绿=register_source_later_wins
-//! // TDD-PROBE: ConfigxStore::reload | 变异：失败路径仍替换快照并推进 generation | 红=reload_is_atomic_and_failure_preserving | 绿=reload_is_atomic_and_failure_preserving
-//! // TDD-PROBE: ConfigxStore::ping | 变异：无已加载源时 ping 恒 Ok | 红=ping_requires_a_loaded_source | 绿=ping_requires_a_loaded_source
-//! // TDD-PROBE: ConfigWatch::wait_timeout_outcome | 变异：等待恒定返回 Changed | 红=config_watch_wait_reports_change_timeout_and_closed | 绿=config_watch_wait_reports_change_timeout_and_closed
-//! // TDD-PROBE: redact_map | 变异：redact_map 返回原始映射 | 红=redact_map_masks_secret_prefixed_values | 绿=redact_map_masks_secret_prefixed_values
-//! // TDD-PROBE: is_secret_key | 变异：is_secret_key 取反 | 红=is_secret_key_is_prefix_based_and_case_sensitive | 绿=is_secret_key_is_prefix_based_and_case_sensitive
-//! // TDD-PROBE: resolve_global_file_path_from_env | 变异：覆盖变量被 HOME 抢先 | 红=resolve_global_file_path_override_wins | 绿=resolve_global_file_path_override_wins
-//! // TDD-PROBE: GlobalFileSource::load | 变异：缺文件当 I/O 失败 | 红=global_file_missing_is_empty_and_secret_keys_fail_reload | 绿=global_file_missing_is_empty_and_secret_keys_fail_reload
+
+// TDD-PROBE: ConfigxConfig::from_env | 变异：FOUNDATIONX_CONFIGX_REDACT_SECRETS=off 被忽略 | 红=from_env_reads_prefixed_switches | 绿=from_env_reads_prefixed_switches
+// TDD-PROBE: ConfigxConfig::from_toml | 变异：TOML 语法错误被当作默认配置吞掉 | 红=from_toml_partial_and_fail_fast | 绿=from_toml_partial_and_fail_fast
+// TDD-PROBE: ConfigxConfig::validate | 变异：validate 恒返回 Conflict | 红=validate_is_total_over_boolean_fields | 绿=validate_is_total_over_boolean_fields
+// TDD-PROBE: ConfigxStore::new | 变异：new 预置一个已加载源 | 红=store_new_is_empty_and_unhealthy | 绿=store_new_is_empty_and_unhealthy
+// TDD-PROBE: ConfigxStore::register_source | 变异：后注册源优先级反转 | 红=register_source_later_wins | 绿=register_source_later_wins
+// TDD-PROBE: ConfigxStore::reload | 变异：失败路径仍替换快照并推进 generation | 红=reload_is_atomic_and_failure_preserving | 绿=reload_is_atomic_and_failure_preserving
+// TDD-PROBE: ConfigxStore::ping | 变异：无已加载源时 ping 恒 Ok | 红=ping_requires_a_loaded_source | 绿=ping_requires_a_loaded_source
+// TDD-PROBE: ConfigWatch::wait_timeout_outcome | 变异：等待恒定返回 Changed | 红=config_watch_wait_reports_change_timeout_and_closed | 绿=config_watch_wait_reports_change_timeout_and_closed
+// TDD-PROBE: redact_map | 变异：redact_map 返回原始映射 | 红=redact_map_masks_secret_prefixed_values | 绿=redact_map_masks_secret_prefixed_values
+// TDD-PROBE: is_secret_key | 变异：is_secret_key 取反 | 红=is_secret_key_is_prefix_based_and_case_sensitive | 绿=is_secret_key_is_prefix_based_and_case_sensitive
+// TDD-PROBE: resolve_global_file_path_from_env | 变异：覆盖变量被 HOME 抢先 | 红=resolve_global_file_path_override_wins | 绿=resolve_global_file_path_override_wins
+// TDD-PROBE: GlobalFileSource::load | 变异：缺文件当 I/O 失败 | 红=global_file_missing_is_empty_and_secret_keys_fail_reload | 绿=global_file_missing_is_empty_and_secret_keys_fail_reload
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -311,8 +305,7 @@ fn global_file_missing_is_empty_and_secret_keys_fail_reload() {
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .map(|elapsed| elapsed.as_nanos())
-            .unwrap_or(0)
+            .map_or(0, |elapsed| elapsed.as_nanos())
     ));
     let mut store = ConfigxStore::new();
     store.register_source(GlobalFileSource::new(&missing));
@@ -329,8 +322,7 @@ fn global_file_missing_is_empty_and_secret_keys_fail_reload() {
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .map(|elapsed| elapsed.as_nanos())
-            .unwrap_or(0)
+            .map_or(0, |elapsed| elapsed.as_nanos())
     ));
     std::fs::write(&secret_path, "secret:token=hidden\n").unwrap();
     let mut blocked = ConfigxStore::new();

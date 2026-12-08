@@ -1,9 +1,3 @@
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::unreachable
-)]
 //! 配置校验与环境变量解析。
 //!
 //! 关于覆盖范围变更的说明：`ConfigxConfig` 原有第三个字段 `watch_channel_capacity: usize`
@@ -49,10 +43,10 @@ fn builder_overrides_fields() {
 #[test]
 fn from_toml_accepts_partial_and_rejects_bad_input() {
     let full = ConfigxConfig::from_toml(
-        r#"
+        r"
 redact_secrets = false
 allow_empty_snapshot = false
-"#,
+",
     )
     .unwrap();
     assert!(!full.redact_secrets);

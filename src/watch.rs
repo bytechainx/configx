@@ -86,7 +86,7 @@ impl ConfigWatch {
         let Ok(_mutation) = self.mutation.lock() else {
             return 0;
         };
-        self.state.lock().map(|state| state.generation).unwrap_or(0)
+        self.state.lock().map_or(0, |state| state.generation)
     }
 
     /// 订阅；返回从当前 generation 之后开始等待的句柄。
@@ -178,6 +178,7 @@ fn next_generation(state: &WatchState) -> ConfigxResult<u64> {
 /// }).await??;
 /// # }
 /// ```
+#[derive(Debug)]
 pub struct ConfigSubscription {
     watch: Arc<ConfigWatch>,
     seen: u64,
@@ -307,13 +308,6 @@ fn observe(seen: &mut u64, state: &WatchState) -> Option<ConfigWaitOutcome> {
 
 #[cfg(test)]
 mod tests {
-    #![allow(
-        clippy::unwrap_used,
-        clippy::expect_used,
-        clippy::panic,
-        clippy::unreachable
-    )]
-
     use super::*;
     use crate::ErrorKind;
 

@@ -84,13 +84,6 @@ impl fmt::Debug for LayeredConfig {
 
 #[cfg(test)]
 mod tests {
-    #![allow(
-        clippy::unwrap_used,
-        clippy::expect_used,
-        clippy::panic,
-        clippy::unreachable
-    )]
-
     use super::*;
     use crate::error::ConfigxError;
     use crate::{ErrorKind, MemorySource};

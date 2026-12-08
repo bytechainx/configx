@@ -48,13 +48,6 @@ pub fn snapshots_agree(
 
 #[cfg(test)]
 mod tests {
-    #![allow(
-        clippy::unwrap_used,
-        clippy::expect_used,
-        clippy::panic,
-        clippy::unreachable
-    )]
-
     use super::*;
     use crate::{ConfigxError, ErrorKind, MemorySource};
 
