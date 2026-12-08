@@ -1,3 +1,10 @@
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unreachable,
+    reason = "集成测试允许断言式 unwrap/expect/panic"
+)]
 //! TDD 行为契约（特性 002）。
 //!
 //! 下表逐条登记 `specs/features/002-*/contracts/public-api-contract.md` 中 configx 的全部入口。
