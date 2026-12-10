@@ -1,7 +1,3 @@
-#![forbid(unsafe_code)]
-#![deny(missing_docs)]
-#![deny(unreachable_pub)]
-
 //! # `configx` — 分层配置存储
 //!
 //! 线程安全的分层配置存储：把「内存 / 环境变量 / `KEY=VALUE` 文件」等配置源按注册顺序合并成
@@ -52,6 +48,10 @@
 //! ## 非目标
 //!
 //! 类型化 schema 推导、分布式配置中心、远端 secret manager、自动文件监听。
+
+#![forbid(unsafe_code)]
+#![deny(missing_docs)]
+#![deny(unreachable_pub)]
 
 mod config;
 mod diff;
