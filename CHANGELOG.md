@@ -18,6 +18,13 @@
 
 - 可选全局 `KEY=VALUE` 文件：`ENV_GLOBAL_FILE`、`resolve_global_file_path` / `resolve_global_file_path_from_env`、`GlobalFileSource`（缺文件为空；`secret:` 键使加载失败）。不自动注册，不改 `FileSource` 缺文件语义。
 
+## [0.1.2] - 2026-12-24
+
+### 维护
+
+- 对齐 BeautifulRust lint 基线并清理告警，恢复测试所需的 clippy 属性（`0433a57`、`992b6fb`）。
+- 补齐模块文档头，并升级 CI 模板及 Rust CI 镜像（`5e5cf46`）；本段仅记录 `v0.1.1` 至发布准备基线的变更。
+
 ## [0.1.1] - 2026-09-23
 
 ### 修正
