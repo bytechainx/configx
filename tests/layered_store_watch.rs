@@ -68,9 +68,7 @@ fn failed_reload_keeps_previous_snapshot_and_generation() {
     store.register_source(FileSource::new("/no/such/configx-missing.conf"));
     let error = store.reload().unwrap_err();
     assert_eq!(error.kind(), ErrorKind::Invalid);
-    assert!(error
-        .to_string()
-        .contains("读取配置文件失败：路径=/no/such/configx-missing.conf"));
+    assert!(error.to_string().contains("读取配置文件失败：路径=/no/such/configx-missing.conf"));
     assert_eq!(store.get("keep"), Some("alive"));
     assert_eq!(store.generation(), 1, "失败的 reload 不得推进 generation");
     assert!(store.ping().is_ok());
@@ -92,10 +90,7 @@ fn invalid_key_is_rejected_without_touching_snapshot() {
 
 #[test]
 fn empty_snapshot_can_be_refused_by_config() {
-    let config = ConfigxConfig::builder()
-        .allow_empty_snapshot(false)
-        .build()
-        .unwrap();
+    let config = ConfigxConfig::builder().allow_empty_snapshot(false).build().unwrap();
     let mut store = ConfigxStore::from_config(config).unwrap();
     store.register_source(MemorySource::new());
 
@@ -117,12 +112,7 @@ fn env_and_key_value_sources_keep_documented_semantics() {
     let env = EnvSource::new("APP_");
     assert_eq!(env.prefix(), "APP_");
     let map = env
-        .load_from_iter([
-            ("APP_HOST", "h"),
-            ("APP_PORT", "80"),
-            ("OTHER", "x"),
-            ("APP_", "skip"),
-        ])
+        .load_from_iter([("APP_HOST", "h"), ("APP_PORT", "80"), ("OTHER", "x"), ("APP_", "skip")])
         .unwrap();
     assert_eq!(map.get("HOST").map(String::as_str), Some("h"));
     assert_eq!(map.get("PORT").map(String::as_str), Some("80"));
@@ -137,19 +127,9 @@ fn env_and_key_value_sources_keep_documented_semantics() {
 
     let missing_separator = parse_key_value_file("secret-looking-value").unwrap_err();
     assert_eq!(missing_separator.kind(), ErrorKind::Invalid);
-    assert!(missing_separator
-        .to_string()
-        .contains("第 1 行：应为 KEY=VALUE"));
-    assert!(
-        !missing_separator
-            .to_string()
-            .contains("secret-looking-value"),
-        "不得回显原始行"
-    );
-    assert!(parse_key_value_file("=v")
-        .unwrap_err()
-        .to_string()
-        .contains("键为空"));
+    assert!(missing_separator.to_string().contains("第 1 行：应为 KEY=VALUE"));
+    assert!(!missing_separator.to_string().contains("secret-looking-value"), "不得回显原始行");
+    assert!(parse_key_value_file("=v").unwrap_err().to_string().contains("键为空"));
 
     // 前缀为空的源合法但永远加载出空映射；空映射仍算「成功加载」。
     let mut store = ConfigxStore::new();
@@ -168,15 +148,10 @@ fn watch_reports_changed_timeout_and_closed() {
 
     // 未发生变更时，限时等待必须超时而不是阻塞。
     assert_eq!(
-        subscription
-            .wait_timeout_outcome(Duration::from_millis(10))
-            .unwrap(),
+        subscription.wait_timeout_outcome(Duration::from_millis(10)).unwrap(),
         ConfigWaitOutcome::TimedOut
     );
-    assert!(subscription
-        .wait_timeout(Duration::from_millis(1))
-        .unwrap()
-        .is_none());
+    assert!(subscription.wait_timeout(Duration::from_millis(1)).unwrap().is_none());
 
     store.reload().unwrap();
     assert_eq!(store.generation(), 1);
@@ -188,10 +163,7 @@ fn watch_reports_changed_timeout_and_closed() {
 
     // 兼容接口在关闭时折叠为 None，显式接口区分 Closed。
     store.notifier().close().unwrap();
-    assert_eq!(
-        subscription.wait_outcome().unwrap(),
-        ConfigWaitOutcome::Closed
-    );
+    assert_eq!(subscription.wait_outcome().unwrap(), ConfigWaitOutcome::Closed);
     assert!(subscription.wait().unwrap().is_none());
 
     // 已关闭的监听会让后续 reload 报错，且不改变快照。
@@ -204,11 +176,7 @@ fn watch_reports_changed_timeout_and_closed() {
 #[test]
 fn snapshots_are_stable_and_views_agree() {
     let mut store = ConfigxStore::new();
-    store.register_source(MemorySource::from_pairs([
-        ("a", "1"),
-        ("b", "2"),
-        ("c", "3"),
-    ]));
+    store.register_source(MemorySource::from_pairs([("a", "1"), ("b", "2"), ("c", "3")]));
     store.reload().unwrap();
 
     let before = store.snapshot();
@@ -221,20 +189,11 @@ fn snapshots_are_stable_and_views_agree() {
     assert!(!snapshots_agree(&before, &subset, &["b"]));
     assert!(snapshots_agree(&before, &subset, &[]));
     assert_eq!(
-        try_subset_snapshot(&store, &["b"])
-            .unwrap()
-            .get("b")
-            .map(String::as_str),
+        try_subset_snapshot(&store, &["b"]).unwrap().get("b").map(String::as_str),
         Some("2")
     );
-    assert_eq!(
-        try_subset_snapshot(&store, &[""]).unwrap_err().kind(),
-        ErrorKind::Invalid
-    );
-    assert!(
-        subset_snapshot(&store, &[""]).is_empty(),
-        "非法键折叠为空快照"
-    );
+    assert_eq!(try_subset_snapshot(&store, &[""]).unwrap_err().kind(), ErrorKind::Invalid);
+    assert!(subset_snapshot(&store, &[""]).is_empty(), "非法键折叠为空快照");
 
     // 追加更高优先级的层后再 reload：新值生效，旧 Arc 视图保持不变。
     store.register_source(MemorySource::from_pairs([("a", "9")]));
@@ -260,9 +219,8 @@ fn snapshots_are_stable_and_views_agree() {
 #[test]
 fn concurrent_reads_from_shared_store_are_safe() {
     let mut store = ConfigxStore::new();
-    let pairs: Vec<(String, String)> = (0..64)
-        .map(|index| (format!("k{index}"), format!("v{index}")))
-        .collect();
+    let pairs: Vec<(String, String)> =
+        (0..64).map(|index| (format!("k{index}"), format!("v{index}"))).collect();
     store.register_source(MemorySource::from_pairs(pairs));
     store.reload().unwrap();
 

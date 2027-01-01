@@ -53,9 +53,7 @@ pub struct MemorySource {
 impl fmt::Debug for MemorySource {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         // 内存源不持有脱敏配置，因此 Debug 恒定脱敏：宁可少输出也不泄漏。
-        f.debug_struct("MemorySource")
-            .field("entries", &RedactedHashMap(&self.entries))
-            .finish()
+        f.debug_struct("MemorySource").field("entries", &RedactedHashMap(&self.entries)).finish()
     }
 }
 
@@ -102,9 +100,7 @@ impl EnvSource {
     /// （避免误吞整张环境变量表）。
     #[must_use]
     pub fn new(prefix: impl Into<String>) -> Self {
-        Self {
-            prefix: prefix.into(),
-        }
+        Self { prefix: prefix.into() }
     }
 
     /// 前缀。
@@ -203,10 +199,7 @@ impl FileSource {
 impl ConfigSource for FileSource {
     fn load(&self) -> ConfigxResult<HashMap<String, String>> {
         let text = fs::read_to_string(&self.path).map_err(|error| {
-            ConfigxError::io(
-                format!("读取配置文件失败：路径={}", self.path.display()),
-                error,
-            )
+            ConfigxError::io(format!("读取配置文件失败：路径={}", self.path.display()), error)
         })?;
         parse_key_value_file(&text)
     }
@@ -276,22 +269,13 @@ pub fn resolve_global_file_path_from_env(
 
     validate_app_id(app_id)?;
 
-    if let Some(xdg) = map
-        .get("XDG_CONFIG_HOME")
-        .map(|item| item.trim())
-        .filter(|item| !item.is_empty())
+    if let Some(xdg) =
+        map.get("XDG_CONFIG_HOME").map(|item| item.trim()).filter(|item| !item.is_empty())
     {
         return Ok(PathBuf::from(xdg).join(app_id).join("config"));
     }
-    if let Some(home) = map
-        .get("HOME")
-        .map(|item| item.trim())
-        .filter(|item| !item.is_empty())
-    {
-        return Ok(PathBuf::from(home)
-            .join(".config")
-            .join(app_id)
-            .join("config"));
+    if let Some(home) = map.get("HOME").map(|item| item.trim()).filter(|item| !item.is_empty()) {
+        return Ok(PathBuf::from(home).join(".config").join(app_id).join("config"));
     }
 
     Err(ConfigxError::invalid(
@@ -375,10 +359,7 @@ pub fn parse_key_value_file(text: &str) -> ConfigxResult<HashMap<String, String>
         };
         let key = key.trim();
         if key.is_empty() {
-            return Err(ConfigxError::invalid(format!(
-                "配置文件第 {} 行：键为空",
-                lineno + 1
-            )));
+            return Err(ConfigxError::invalid(format!("配置文件第 {} 行：键为空", lineno + 1)));
         }
         let mut value = value.trim().to_string();
         if (value.starts_with('"') && value.ends_with('"') && value.len() >= 2)
@@ -410,10 +391,7 @@ mod tests {
 
     #[test]
     fn memory_source_round_trips_pairs() {
-        assert!(MemorySource::new()
-            .load()
-            .expect("空源必须可加载")
-            .is_empty());
+        assert!(MemorySource::new().load().expect("空源必须可加载").is_empty());
 
         let source = MemorySource::from_pairs([("a", "1"), ("b", "2")]);
         let loaded = source.load().expect("加载成功");
@@ -430,11 +408,7 @@ mod tests {
         first.insert("extra".to_string(), "x".to_string());
 
         let second = source.load().expect("再次加载");
-        assert_eq!(
-            second.get("a").map(String::as_str),
-            Some("1"),
-            "源内部状态不得被调用方改动"
-        );
+        assert_eq!(second.get("a").map(String::as_str), Some("1"), "源内部状态不得被调用方改动");
         assert!(!second.contains_key("extra"));
     }
 
@@ -444,10 +418,7 @@ mod tests {
             MemorySource::from_pairs([("secret:token", "top-secret"), ("plain", "visible")]);
         let rendered = format!("{source:?}");
         assert!(rendered.starts_with("MemorySource"), "{rendered}");
-        assert!(
-            rendered.contains("***"),
-            "内存源 Debug 恒定脱敏：{rendered}"
-        );
+        assert!(rendered.contains("***"), "内存源 Debug 恒定脱敏：{rendered}");
         assert!(!rendered.contains("top-secret"), "{rendered}");
         assert!(rendered.contains("visible"), "非敏感值保持可读：{rendered}");
     }
@@ -473,19 +444,13 @@ mod tests {
         let loaded = EnvSource::new("APP_")
             .load_from_iter([("app_host", "h"), ("APP_", "empty")])
             .expect("加载成功");
-        assert!(
-            loaded.is_empty(),
-            "大小写不匹配与前缀后为空者都必须跳过：{loaded:?}"
-        );
+        assert!(loaded.is_empty(), "大小写不匹配与前缀后为空者都必须跳过：{loaded:?}");
     }
 
     #[test]
     fn env_source_with_empty_prefix_returns_nothing() {
         let source = EnvSource::new("");
-        assert!(source
-            .load_from_iter([("ANY", "1")])
-            .expect("加载成功")
-            .is_empty());
+        assert!(source.load_from_iter([("ANY", "1")]).expect("加载成功").is_empty());
         assert!(
             source.load().expect("生产路径加载成功").is_empty(),
             "空前缀不得误吞整张环境变量表"
@@ -497,9 +462,7 @@ mod tests {
         // 注入真实进程环境变量，覆盖生产路径（含前缀剥离）。
         let name = "CONFIGX_SOURCE_TEST_HOST";
         std::env::set_var(name, "db.local");
-        let loaded = EnvSource::new("CONFIGX_SOURCE_TEST_")
-            .load()
-            .expect("加载成功");
+        let loaded = EnvSource::new("CONFIGX_SOURCE_TEST_").load().expect("加载成功");
         std::env::remove_var(name);
         assert_eq!(loaded.get("HOST").map(String::as_str), Some("db.local"));
     }
@@ -534,10 +497,7 @@ mod tests {
             .load_from_os_iter([(OsString::from("APP_K"), OsString::from_vec(vec![0xff]))])
             .expect_err("非 Unicode 值必须报错");
         assert_eq!(bad_value.kind(), ErrorKind::Invalid);
-        assert!(
-            bad_value.to_string().contains("值"),
-            "实际消息：{bad_value}"
-        );
+        assert!(bad_value.to_string().contains("值"), "实际消息：{bad_value}");
     }
 
     #[test]
@@ -557,20 +517,10 @@ mod tests {
     fn file_source_missing_file_reports_io_error_with_path() {
         let path = unique_temp_path("missing");
         let error = FileSource::new(&path).load().expect_err("缺失文件必须报错");
-        assert_eq!(
-            error.kind(),
-            ErrorKind::Invalid,
-            "文件缺失需人工修复，不可重试"
-        );
+        assert_eq!(error.kind(), ErrorKind::Invalid, "文件缺失需人工修复，不可重试");
         let rendered = error.to_string();
-        assert!(
-            rendered.contains(&path.display().to_string()),
-            "应报告路径：{rendered}"
-        );
-        assert!(
-            std::error::Error::source(&error).is_some(),
-            "必须保留底层 I/O 错误"
-        );
+        assert!(rendered.contains(&path.display().to_string()), "应报告路径：{rendered}");
+        assert!(std::error::Error::source(&error).is_some(), "必须保留底层 I/O 错误");
     }
 
     #[test]
@@ -594,10 +544,7 @@ mod tests {
     #[test]
     fn parse_trims_key_and_value() {
         let parsed = parse_key_value_file("  KEY  =  value with spaces  \n").expect("解析成功");
-        assert_eq!(
-            parsed.get("KEY").map(String::as_str),
-            Some("value with spaces")
-        );
+        assert_eq!(parsed.get("KEY").map(String::as_str), Some("value with spaces"));
     }
 
     #[test]
@@ -606,11 +553,7 @@ mod tests {
             parse_key_value_file("D=\"quoted\"\nS='single'\nN=\"'inner'\"\n").expect("解析成功");
         assert_eq!(parsed.get("D").map(String::as_str), Some("quoted"));
         assert_eq!(parsed.get("S").map(String::as_str), Some("single"));
-        assert_eq!(
-            parsed.get("N").map(String::as_str),
-            Some("'inner'"),
-            "只去一层引号"
-        );
+        assert_eq!(parsed.get("N").map(String::as_str), Some("'inner'"), "只去一层引号");
     }
 
     #[test]
@@ -646,10 +589,7 @@ mod tests {
         assert_eq!(error.kind(), ErrorKind::Invalid);
         let rendered = error.to_string();
         assert!(rendered.contains("第 2 行"), "应报告行号：{rendered}");
-        assert!(
-            !rendered.contains("SECRET_VALUE_WITHOUT_EQUALS"),
-            "不得回显原始行：{rendered}"
-        );
+        assert!(!rendered.contains("SECRET_VALUE_WITHOUT_EQUALS"), "不得回显原始行：{rendered}");
     }
 
     #[test]
@@ -667,10 +607,7 @@ mod tests {
         let path = resolve_global_file_path_from_env(
             "app",
             [
-                (
-                    OsString::from(ENV_GLOBAL_FILE),
-                    OsString::from("/tmp/g.conf"),
-                ),
+                (OsString::from(ENV_GLOBAL_FILE), OsString::from("/tmp/g.conf")),
                 (OsString::from("HOME"), OsString::from("/home/x")),
                 (OsString::from("XDG_CONFIG_HOME"), OsString::from("/xdg")),
             ],
@@ -722,9 +659,7 @@ mod tests {
     fn global_file_source_rejects_secret_prefix_keys() {
         let path = unique_temp_path("global-secret");
         std::fs::write(&path, "host=local\nsecret:token=nope\n").expect("写夹具");
-        let error = GlobalFileSource::new(&path)
-            .load()
-            .expect_err("secret: 必须失败");
+        let error = GlobalFileSource::new(&path).load().expect_err("secret: 必须失败");
         let _ = std::fs::remove_file(&path);
         assert_eq!(error.kind(), ErrorKind::Invalid);
         assert!(!error.to_string().contains("nope"));

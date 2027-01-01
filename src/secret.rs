@@ -41,10 +41,7 @@ pub fn redact_value<'a>(key: &str, value: &'a str) -> &'a str {
 /// 原始映射不会被修改，调用方也不需要持有 `&mut`。
 #[must_use]
 pub fn redact_map(entries: &BTreeMap<String, String>) -> BTreeMap<String, String> {
-    entries
-        .iter()
-        .map(|(key, value)| (key.clone(), redact_value(key, value).to_string()))
-        .collect()
+    entries.iter().map(|(key, value)| (key.clone(), redact_value(key, value).to_string())).collect()
 }
 
 /// 以键升序输出脱敏后的 `Debug` 映射。
@@ -104,18 +101,12 @@ mod tests {
         // 不产生分配：非敏感值返回入参引用本身。
         let owned = String::from("value");
         let borrowed = redact_value("plain", &owned);
-        assert!(
-            std::ptr::eq(borrowed, owned.as_str()),
-            "非敏感键必须原样返回入参引用"
-        );
+        assert!(std::ptr::eq(borrowed, owned.as_str()), "非敏感键必须原样返回入参引用");
 
         // 敏感值返回 `REDACTED_VALUE` 常量：位置与入参不同，内容等于脱敏占位。
         let redacted = redact_value("secret:token", &owned);
         assert_eq!(redacted, REDACTED_VALUE);
-        assert!(
-            !std::ptr::eq(redacted.as_ptr(), owned.as_ptr()),
-            "敏感键不得返回入参引用"
-        );
+        assert!(!std::ptr::eq(redacted.as_ptr(), owned.as_ptr()), "敏感键不得返回入参引用");
     }
 
     #[test]
@@ -126,10 +117,7 @@ mod tests {
 
         let redacted = redact_map(&entries);
         assert_eq!(redacted.get("plain").map(String::as_str), Some("visible"));
-        assert_eq!(
-            redacted.get("secret:token").map(String::as_str),
-            Some(REDACTED_VALUE)
-        );
+        assert_eq!(redacted.get("secret:token").map(String::as_str), Some(REDACTED_VALUE));
         assert_eq!(
             entries.get("secret:token").map(String::as_str),
             Some("hidden"),
@@ -149,10 +137,7 @@ mod tests {
             rendered, r#"{"a": "2", "secret:token": "***", "z": "1"}"#,
             "Debug 必须按键升序且遮蔽敏感值"
         );
-        assert!(
-            !rendered.contains("hidden"),
-            "不得泄漏原始敏感值：{rendered}"
-        );
+        assert!(!rendered.contains("hidden"), "不得泄漏原始敏感值：{rendered}");
     }
 
     #[test]

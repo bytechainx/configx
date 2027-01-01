@@ -40,15 +40,9 @@ fn key_length_boundary() {
     assert_eq!(ok.get(&ok_key), Some("v"));
 
     let mut too_long = ConfigxStore::new();
-    too_long.register_source(MemorySource::from_pairs([(
-        "keep".to_string(),
-        "1".to_string(),
-    )]));
+    too_long.register_source(MemorySource::from_pairs([("keep".to_string(), "1".to_string())]));
     too_long.reload().unwrap();
-    too_long.register_source(MemorySource::from_pairs([(
-        "k".repeat(513),
-        "v".to_string(),
-    )]));
+    too_long.register_source(MemorySource::from_pairs([("k".repeat(513), "v".to_string())]));
     assert_eq!(too_long.reload().unwrap_err().kind(), ErrorKind::Invalid);
     assert_eq!(too_long.get("keep"), Some("1"), "失败不改状态");
 }
@@ -56,18 +50,9 @@ fn key_length_boundary() {
 /// 边界：键含控制字符（含换行、NUL、ESC）——必须拒绝，防止日志注入与歧义。
 #[test]
 fn key_with_control_characters() {
-    for bad in [
-        "line\nbreak",
-        "carriage\rreturn",
-        "nul\u{0}byte",
-        "ansi\u{1b}[31m",
-        "tab\tkey",
-    ] {
+    for bad in ["line\nbreak", "carriage\rreturn", "nul\u{0}byte", "ansi\u{1b}[31m", "tab\tkey"] {
         let mut store = ConfigxStore::new();
-        store.register_source(MemorySource::from_pairs([(
-            bad.to_string(),
-            "v".to_string(),
-        )]));
+        store.register_source(MemorySource::from_pairs([(bad.to_string(), "v".to_string())]));
         let error = store.reload().unwrap_err();
         assert_eq!(error.kind(), ErrorKind::Invalid, "键 {bad:?} 必须被拒绝");
         assert!(store.is_empty(), "被拒绝的键不得进入快照");
@@ -98,19 +83,11 @@ fn timed_wait_without_change_returns() {
     let mut subscription = store.subscribe();
 
     let started = std::time::Instant::now();
-    let outcome = subscription
-        .wait_timeout_outcome(Duration::from_millis(30))
-        .unwrap();
+    let outcome = subscription.wait_timeout_outcome(Duration::from_millis(30)).unwrap();
     assert_eq!(outcome, ConfigWaitOutcome::TimedOut);
-    assert!(
-        started.elapsed() < Duration::from_secs(5),
-        "限时等待必须受 deadline 约束"
-    );
+    assert!(started.elapsed() < Duration::from_secs(5), "限时等待必须受 deadline 约束");
     // 兼容接口在超时时折叠为 None。
-    assert!(subscription
-        .wait_timeout(Duration::from_millis(5))
-        .unwrap()
-        .is_none());
+    assert!(subscription.wait_timeout(Duration::from_millis(5)).unwrap().is_none());
 }
 
 /// 对抗：监听被关闭后 reload 必须失败，且旧快照与 generation 完整保留。
@@ -146,24 +123,15 @@ fn error_messages_never_echo_values() {
 
     let parse = parse_key_value_file("secret-looking-value").unwrap_err();
     assert_eq!(parse.kind(), ErrorKind::Invalid);
-    assert!(
-        !parse.to_string().contains("secret-looking-value"),
-        "解析错误只报行号：{parse}"
-    );
+    assert!(!parse.to_string().contains("secret-looking-value"), "解析错误只报行号：{parse}");
 
     // TOML 路径同样不得回显值。此前这里只断言 kind()，把「不回显」本身漏掉了——
     // 该路径恰恰会把非法值内联进 serde 错误文本（覆盖缺口，见本文件头 AIDD 表最后一行）。
     let toml = ConfigxConfig::from_toml("redact_secrets = \"top-secret-value\"").unwrap_err();
     assert_eq!(toml.kind(), ErrorKind::Parse);
     let rendered = toml.to_string();
-    assert!(
-        !rendered.contains("top-secret-value"),
-        "TOML 解析失败不得回显配置值：{rendered}"
-    );
-    assert!(
-        !rendered.contains("redact_secrets ="),
-        "TOML 解析失败不得回显源码行：{rendered}"
-    );
+    assert!(!rendered.contains("top-secret-value"), "TOML 解析失败不得回显配置值：{rendered}");
+    assert!(!rendered.contains("redact_secrets ="), "TOML 解析失败不得回显源码行：{rendered}");
 
     // Debug 展示路径同样脱敏。
     assert!(!format!("{store:?}").contains("top-secret-value"));
@@ -172,10 +140,7 @@ fn error_messages_never_echo_values() {
 /// 对抗：源「暂时返回空内容」不得把线上配置清空（`allow_empty_snapshot=false` 的初衷）。
 #[test]
 fn empty_source_cannot_wipe_snapshot() {
-    let policy = ConfigxConfig::builder()
-        .allow_empty_snapshot(false)
-        .build()
-        .unwrap();
+    let policy = ConfigxConfig::builder().allow_empty_snapshot(false).build().unwrap();
     let mut store = ConfigxStore::from_config(policy).unwrap();
     store.register_source(MemorySource::from_pairs([("a", "1"), ("b", "2")]));
     store.reload().unwrap();
@@ -189,10 +154,7 @@ fn empty_source_cannot_wipe_snapshot() {
     // 整体替换为空：被策略拒绝，旧快照保留。
     let before = store.snapshot();
     let mut empty = ConfigxStore::from_config(
-        ConfigxConfig::builder()
-            .allow_empty_snapshot(false)
-            .build()
-            .unwrap(),
+        ConfigxConfig::builder().allow_empty_snapshot(false).build().unwrap(),
     )
     .unwrap();
     empty.register_source(MemorySource::new());
@@ -205,9 +167,8 @@ fn empty_source_cannot_wipe_snapshot() {
 #[test]
 fn concurrent_readers_see_consistent_snapshot() {
     let mut store = ConfigxStore::new();
-    let pairs: Vec<(String, String)> = (0..64)
-        .map(|index| (format!("k{index}"), format!("v{index}")))
-        .collect();
+    let pairs: Vec<(String, String)> =
+        (0..64).map(|index| (format!("k{index}"), format!("v{index}"))).collect();
     store.register_source(MemorySource::from_pairs(pairs));
     store.reload().unwrap();
 

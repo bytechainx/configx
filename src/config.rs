@@ -220,9 +220,9 @@ fn read_env(name: &str) -> ConfigxResult<Option<String>> {
             }
         }
         Err(env::VarError::NotPresent) => Ok(None),
-        Err(env::VarError::NotUnicode(_)) => Err(ConfigxError::invalid(format!(
-            "环境变量不是有效 Unicode：{name}"
-        ))),
+        Err(env::VarError::NotUnicode(_)) => {
+            Err(ConfigxError::invalid(format!("环境变量不是有效 Unicode：{name}")))
+        }
     }
 }
 
@@ -292,10 +292,7 @@ mod tests {
         assert!(!partial.redact_secrets);
         assert!(partial.allow_empty_snapshot, "未出现的字段回落到默认值");
 
-        assert_eq!(
-            ConfigxConfig::from_toml("").expect("空文本解析成功"),
-            ConfigxConfig::default()
-        );
+        assert_eq!(ConfigxConfig::from_toml("").expect("空文本解析成功"), ConfigxConfig::default());
 
         let full =
             ConfigxConfig::from_toml("redact_secrets = false\nallow_empty_snapshot = false\n")
@@ -329,10 +326,7 @@ mod tests {
         assert_eq!(error.kind(), ErrorKind::Parse);
         let rendered = error.to_string();
         assert!(!rendered.contains(probe), "不得回显配置值：{rendered}");
-        assert!(
-            !rendered.contains("redact_secrets ="),
-            "不得回显源码行：{rendered}"
-        );
+        assert!(!rendered.contains("redact_secrets ="), "不得回显源码行：{rendered}");
         assert!(!rendered.contains(" |"), "不得渲染行号块：{rendered}");
         assert!(rendered.contains("第 1 行"), "应保留位置信息：{rendered}");
     }
@@ -343,10 +337,7 @@ mod tests {
         let error = ConfigxConfig::from_toml("redact_secrets = \n").expect_err("语法错误必须报错");
         assert_eq!(error.kind(), ErrorKind::Parse);
         let rendered = error.to_string();
-        assert!(
-            rendered.starts_with("解析失败: TOML 解析失败："),
-            "{rendered}"
-        );
+        assert!(rendered.starts_with("解析失败: TOML 解析失败："), "{rendered}");
         assert!(rendered.contains("第 1 行"), "应保留位置信息：{rendered}");
     }
 
@@ -369,16 +360,10 @@ mod tests {
     #[test]
     fn parse_bool_accepts_documented_aliases_case_insensitively() {
         for value in ["1", "true", "TRUE", "True", "yes", "YES", "on", "ON"] {
-            assert!(
-                parse_bool(ENV_REDACT_SECRETS, value).expect("真值别名"),
-                "{value}"
-            );
+            assert!(parse_bool(ENV_REDACT_SECRETS, value).expect("真值别名"), "{value}");
         }
         for value in ["0", "false", "FALSE", "False", "no", "NO", "off", "OFF"] {
-            assert!(
-                !parse_bool(ENV_REDACT_SECRETS, value).expect("假值别名"),
-                "{value}"
-            );
+            assert!(!parse_bool(ENV_REDACT_SECRETS, value).expect("假值别名"), "{value}");
         }
     }
 
@@ -390,10 +375,7 @@ mod tests {
             let error = parse_bool(ENV_REDACT_SECRETS, value).expect_err("非法布尔值必须报错");
             assert_eq!(error.kind(), ErrorKind::Invalid, "值：{value:?}");
             let rendered = error.to_string();
-            assert!(
-                rendered.contains(ENV_REDACT_SECRETS),
-                "应报告变量名：{rendered}"
-            );
+            assert!(rendered.contains(ENV_REDACT_SECRETS), "应报告变量名：{rendered}");
             if !value.is_empty() {
                 assert!(!rendered.contains(value), "不得回显原始值：{rendered}");
             }

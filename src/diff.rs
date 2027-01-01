@@ -57,10 +57,7 @@ mod tests {
     use super::*;
 
     fn snapshot(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
-        pairs
-            .iter()
-            .map(|(key, value)| ((*key).to_string(), (*value).to_string()))
-            .collect()
+        pairs.iter().map(|(key, value)| ((*key).to_string(), (*value).to_string())).collect()
     }
 
     #[test]
@@ -98,10 +95,7 @@ mod tests {
         let left = snapshot(&[("z", "1"), ("m", "1"), ("a", "1")]);
         let right = snapshot(&[("z", "2"), ("m", "2"), ("a", "2")]);
         let diff = diff_snapshots(&left, &right);
-        assert_eq!(
-            diff.changed,
-            vec!["a".to_string(), "m".to_string(), "z".to_string()]
-        );
+        assert_eq!(diff.changed, vec!["a".to_string(), "m".to_string(), "z".to_string()]);
 
         let left_only = snapshot(&[("z", "1"), ("a", "1")]);
         let diff = diff_snapshots(&left_only, &BTreeMap::new());

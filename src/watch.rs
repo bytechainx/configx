@@ -93,10 +93,7 @@ impl ConfigWatch {
     #[must_use]
     pub fn subscribe(self: &Arc<Self>) -> ConfigSubscription {
         let seen = self.generation();
-        ConfigSubscription {
-            watch: Arc::clone(self),
-            seen,
-        }
+        ConfigSubscription { watch: Arc::clone(self), seen }
     }
 
     /// 广播一次变更。
@@ -134,17 +131,13 @@ impl ConfigWatch {
     }
 
     fn lock_state(&self) -> ConfigxResult<MutexGuard<'_, WatchState>> {
-        self.state
-            .lock()
-            .map_err(|_| ConfigxError::conflict(WATCH_STATE_LOCK_POISONED_CONTEXT))
+        self.state.lock().map_err(|_| ConfigxError::conflict(WATCH_STATE_LOCK_POISONED_CONTEXT))
     }
 }
 
 impl std::fmt::Debug for ConfigWatch {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("ConfigWatch")
-            .field("generation", &self.generation())
-            .finish()
+        f.debug_struct("ConfigWatch").field("generation", &self.generation()).finish()
     }
 }
 
@@ -299,9 +292,7 @@ fn observe(seen: &mut u64, state: &WatchState) -> Option<ConfigWaitOutcome> {
     }
     if state.generation > *seen {
         *seen = state.generation;
-        return Some(ConfigWaitOutcome::Changed(ConfigChange {
-            generation: state.generation,
-        }));
+        return Some(ConfigWaitOutcome::Changed(ConfigChange { generation: state.generation }));
     }
     None
 }
@@ -323,14 +314,8 @@ mod tests {
     #[test]
     fn notify_increments_generation_monotonically() {
         let watch = Arc::new(ConfigWatch::new());
-        assert_eq!(
-            watch.notify().expect("通知成功"),
-            ConfigChange { generation: 1 }
-        );
-        assert_eq!(
-            watch.notify().expect("通知成功"),
-            ConfigChange { generation: 2 }
-        );
+        assert_eq!(watch.notify().expect("通知成功"), ConfigChange { generation: 1 });
+        assert_eq!(watch.notify().expect("通知成功"), ConfigChange { generation: 2 });
         assert_eq!(watch.generation(), 2);
         assert_eq!(
             format!("{watch:?}"),
@@ -347,10 +332,7 @@ mod tests {
 
         watch.notify().expect("通知成功");
         let outcome = subscription.wait_outcome().expect("等待成功");
-        assert_eq!(
-            outcome,
-            ConfigWaitOutcome::Changed(ConfigChange { generation: 1 })
-        );
+        assert_eq!(outcome, ConfigWaitOutcome::Changed(ConfigChange { generation: 1 }));
         assert_eq!(subscription.seen(), 1, "观察到变更后 seen 前移");
     }
 
@@ -373,10 +355,7 @@ mod tests {
         let watch = Arc::new(ConfigWatch::new());
         let mut subscription = watch.subscribe();
         watch.notify().expect("通知成功");
-        assert_eq!(
-            subscription.wait().expect("等待成功"),
-            Some(ConfigChange { generation: 1 })
-        );
+        assert_eq!(subscription.wait().expect("等待成功"), Some(ConfigChange { generation: 1 }));
     }
 
     #[test]
@@ -385,14 +364,9 @@ mod tests {
         let mut subscription = watch.subscribe();
         watch.close().expect("关闭成功");
 
+        assert_eq!(subscription.wait_outcome().expect("等待成功"), ConfigWaitOutcome::Closed);
         assert_eq!(
-            subscription.wait_outcome().expect("等待成功"),
-            ConfigWaitOutcome::Closed
-        );
-        assert_eq!(
-            subscription
-                .wait_timeout_outcome(Duration::from_millis(50))
-                .expect("等待成功"),
+            subscription.wait_timeout_outcome(Duration::from_millis(50)).expect("等待成功"),
             ConfigWaitOutcome::Closed
         );
     }
@@ -411,19 +385,13 @@ mod tests {
         let watch = Arc::new(ConfigWatch::new());
         let mut subscription = watch.subscribe();
         assert_eq!(
-            subscription
-                .wait_timeout(Duration::from_millis(5))
-                .expect("等待成功"),
+            subscription.wait_timeout(Duration::from_millis(5)).expect("等待成功"),
             None,
             "超时折叠为 None"
         );
 
         watch.close().expect("关闭成功");
-        assert_eq!(
-            subscription.wait().expect("等待成功"),
-            None,
-            "关闭折叠为 None"
-        );
+        assert_eq!(subscription.wait().expect("等待成功"), None, "关闭折叠为 None");
     }
 
     #[test]
@@ -432,9 +400,7 @@ mod tests {
         let mut subscription = watch.subscribe();
         watch.notify().expect("通知成功");
         assert_eq!(
-            subscription
-                .wait_timeout(Duration::from_millis(50))
-                .expect("等待成功"),
+            subscription.wait_timeout(Duration::from_millis(50)).expect("等待成功"),
             Some(ConfigChange { generation: 1 })
         );
     }
@@ -449,10 +415,7 @@ mod tests {
         let outcome = subscription.wait_outcome().expect("等待成功");
         handle.join().expect("后台线程必须正常结束");
 
-        assert_eq!(
-            outcome,
-            ConfigWaitOutcome::Changed(ConfigChange { generation: 1 })
-        );
+        assert_eq!(outcome, ConfigWaitOutcome::Changed(ConfigChange { generation: 1 }));
     }
 
     #[test]
@@ -488,10 +451,7 @@ mod tests {
                 |_| sleep_calls += 1,
             )
             .expect("等待成功");
-        assert_eq!(
-            outcome,
-            ConfigWaitOutcome::Changed(ConfigChange { generation: 1 })
-        );
+        assert_eq!(outcome, ConfigWaitOutcome::Changed(ConfigChange { generation: 1 }));
         assert_eq!(sleep_calls, 0, "已就绪的变更不应 sleep");
         assert_eq!(subscription.seen(), 1);
     }
@@ -512,26 +472,17 @@ mod tests {
 
     #[test]
     fn next_generation_reports_closed_and_overflow() {
-        let closed = WatchState {
-            generation: 5,
-            closed: true,
-        };
+        let closed = WatchState { generation: 5, closed: true };
         let error = next_generation(&closed).expect_err("已关闭必须报错");
         assert_eq!(error.kind(), ErrorKind::Conflict);
         assert!(error.to_string().contains("关闭"), "实际消息：{error}");
 
-        let maxed = WatchState {
-            generation: u64::MAX,
-            closed: false,
-        };
+        let maxed = WatchState { generation: u64::MAX, closed: false };
         let error = next_generation(&maxed).expect_err("溢出必须报错");
         assert_eq!(error.kind(), ErrorKind::Conflict);
         assert!(error.to_string().contains("溢出"), "实际消息：{error}");
 
-        let normal = WatchState {
-            generation: 41,
-            closed: false,
-        };
+        let normal = WatchState { generation: 41, closed: false };
         assert_eq!(next_generation(&normal).expect("正常递增"), 42);
     }
 
@@ -539,17 +490,11 @@ mod tests {
     fn observe_prefers_closed_and_tracks_seen() {
         let mut seen = 0u64;
 
-        let closed = WatchState {
-            generation: 7,
-            closed: true,
-        };
+        let closed = WatchState { generation: 7, closed: true };
         assert_eq!(observe(&mut seen, &closed), Some(ConfigWaitOutcome::Closed));
         assert_eq!(seen, 0, "关闭不推进 seen");
 
-        let open = WatchState {
-            generation: 7,
-            closed: false,
-        };
+        let open = WatchState { generation: 7, closed: false };
         assert_eq!(
             observe(&mut seen, &open),
             Some(ConfigWaitOutcome::Changed(ConfigChange { generation: 7 }))
