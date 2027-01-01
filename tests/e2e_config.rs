@@ -1,7 +1,4 @@
-#![expect(
-    clippy::expect_used,
-    reason = "E2E 集成测试辅助阶段使用 expect 断言前置条件"
-)]
+#![expect(clippy::expect_used, reason = "E2E 集成测试辅助阶段使用 expect 断言前置条件")]
 //! E2E（configx）：在**真实文件 + 真实进程环境变量 + 真实分层存储行为**上端到端执行
 //! **全部**公开接口。
 //!
@@ -234,29 +231,15 @@ fn assert_coverage_complete() {
     let missing: Vec<&(&str, &str)> = declared.difference(&executed).collect();
     let ghost: Vec<&(&str, &str)> = executed.difference(&declared).collect();
 
-    assert!(
-        missing.is_empty(),
-        "以下 {} 条公开条目被声明却未执行：{missing:?}",
-        missing.len()
-    );
-    assert!(
-        ghost.is_empty(),
-        "以下 {} 条执行未登记在清单：{ghost:?}",
-        ghost.len()
-    );
-    eprintln!(
-        "E2E 覆盖：{}/{} 条公开条目全部执行（configx）",
-        executed.len(),
-        declared.len()
-    );
+    assert!(missing.is_empty(), "以下 {} 条公开条目被声明却未执行：{missing:?}", missing.len());
+    assert!(ghost.is_empty(), "以下 {} 条执行未登记在清单：{ghost:?}", ghost.len());
+    eprintln!("E2E 覆盖：{}/{} 条公开条目全部执行（configx）", executed.len(), declared.len());
 }
 
 /// 进程内唯一的资源名：`<前缀>_<pid>_<纳秒>`。
 fn unique_name(prefix: &str) -> String {
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .expect("系统时钟应晚于 UNIX_EPOCH")
-        .as_nanos();
+    let nanos =
+        SystemTime::now().duration_since(UNIX_EPOCH).expect("系统时钟应晚于 UNIX_EPOCH").as_nanos();
     format!("{prefix}_{}_{}", std::process::id(), nanos)
 }
 
@@ -274,9 +257,8 @@ fn unique_env_prefix() -> String {
 
 /// 清空并断言不存在 `FOUNDATIONX_CONFIGX_*`：用例不得依赖环境中的残留变量。
 fn clear_configx_env() {
-    let names: Vec<String> = std::env::vars_os()
-        .filter_map(|(key, _)| key.into_string().ok())
-        .collect();
+    let names: Vec<String> =
+        std::env::vars_os().filter_map(|(key, _)| key.into_string().ok()).collect();
     for name in &names {
         if name.starts_with(CONFIGX_ENV_PREFIX) {
             std::env::remove_var(name);
@@ -318,10 +300,7 @@ fn phase_constants() {
         "ENV_ALLOW_EMPTY_SNAPSHOT 常量值必须匹配契约"
     );
 
-    assert_ne!(
-        ENV_REDACT_SECRETS, ENV_ALLOW_EMPTY_SNAPSHOT,
-        "两个常量不得重复"
-    );
+    assert_ne!(ENV_REDACT_SECRETS, ENV_ALLOW_EMPTY_SNAPSHOT, "两个常量不得重复");
 
     hit("const", "REDACTED_VALUE");
     assert_eq!(REDACTED_VALUE, "***", "脱敏占位符必须为 ***");
@@ -352,10 +331,7 @@ fn phase_value_types() {
         "Changed 变体值应相等"
     );
     assert_ne!(timed_out, closed, "TimedOut 与 Closed 必须不等");
-    assert!(
-        format!("{changed:?}").contains("Changed"),
-        "Debug 输出应包含 Changed"
-    );
+    assert!(format!("{changed:?}").contains("Changed"), "Debug 输出应包含 Changed");
 
     // —— ConfigxError：类型 + 8 个变体 + 8 个构造器 + kind + is_retryable ——
     hit("type", "ConfigxError");
@@ -368,11 +344,7 @@ fn phase_value_types() {
         message: "显式构造".to_string(),
         source: std::io::Error::other("e2e"),
     };
-    assert_eq!(
-        explicit_io.kind(),
-        ErrorKind::Invalid,
-        "Io 错误分类应为 Invalid"
-    );
+    assert_eq!(explicit_io.kind(), ErrorKind::Invalid, "Io 错误分类应为 Invalid");
 
     let constructors: [&str; 8] = [
         "ConfigxError::invalid",
@@ -385,36 +357,16 @@ fn phase_value_types() {
         "ConfigxError::io",
     ];
     let errors: [(&str, ConfigxError, ErrorKind, bool); 8] = [
-        (
-            "ConfigxError::Invalid",
-            ConfigxError::invalid("e2e"),
-            ErrorKind::Invalid,
-            false,
-        ),
-        (
-            "ConfigxError::Missing",
-            ConfigxError::missing("e2e"),
-            ErrorKind::Missing,
-            false,
-        ),
+        ("ConfigxError::Invalid", ConfigxError::invalid("e2e"), ErrorKind::Invalid, false),
+        ("ConfigxError::Missing", ConfigxError::missing("e2e"), ErrorKind::Missing, false),
         (
             "ConfigxError::TypeMismatch",
             ConfigxError::type_mismatch("e2e"),
             ErrorKind::TypeMismatch,
             false,
         ),
-        (
-            "ConfigxError::Conflict",
-            ConfigxError::conflict("e2e"),
-            ErrorKind::Conflict,
-            false,
-        ),
-        (
-            "ConfigxError::Parse",
-            ConfigxError::parse("e2e"),
-            ErrorKind::Parse,
-            false,
-        ),
+        ("ConfigxError::Conflict", ConfigxError::conflict("e2e"), ErrorKind::Conflict, false),
+        ("ConfigxError::Parse", ConfigxError::parse("e2e"), ErrorKind::Parse, false),
         (
             "ConfigxError::Unsupported",
             ConfigxError::unsupported("e2e"),
@@ -427,12 +379,7 @@ fn phase_value_types() {
             ErrorKind::Unavailable,
             true,
         ),
-        (
-            "ConfigxError::Io",
-            ConfigxError::io("e2e", io_source),
-            ErrorKind::Invalid,
-            false,
-        ),
+        ("ConfigxError::Io", ConfigxError::io("e2e", io_source), ErrorKind::Invalid, false),
     ];
     for (index, (id, error, kind, retryable)) in errors.into_iter().enumerate() {
         hit("variant", id);
@@ -440,11 +387,7 @@ fn phase_value_types() {
         hit("fn", "ConfigxError::kind");
         assert_eq!(error.kind(), kind, "{id} 的分类不符合契约");
         hit("fn", "ConfigxError::is_retryable");
-        assert_eq!(
-            error.is_retryable(),
-            retryable,
-            "{id} 的可重试分类不符合契约"
-        );
+        assert_eq!(error.is_retryable(), retryable, "{id} 的可重试分类不符合契约");
         assert!(!error.to_string().is_empty(), "{id} 的 Display 不得为空");
     }
 
@@ -471,10 +414,7 @@ fn phase_value_types() {
     let mut seen_kinds = BTreeSet::new();
     for (kind, id) in kinds.into_iter().zip(kind_ids) {
         hit("variant", id);
-        assert!(
-            seen_kinds.insert(format!("{kind:?}")),
-            "{id} 与其它变体重复"
-        );
+        assert!(seen_kinds.insert(format!("{kind:?}")), "{id} 与其它变体重复");
     }
     assert_eq!(seen_kinds.len(), 7, "ErrorKind 应有 7 个不重复变体");
 
@@ -490,11 +430,7 @@ fn phase_value_types() {
     let shared: Arc<dyn ConfigSource> = Arc::new(MemorySource::from_pairs([("trait.key", "v")]));
     hit("fn", "ConfigSource::load");
     let map = shared.load().expect("共享源必须可加载");
-    assert_eq!(
-        map.get("trait.key").map(String::as_str),
-        Some("v"),
-        "共享源应返回已注册键值"
-    );
+    assert_eq!(map.get("trait.key").map(String::as_str), Some("v"), "共享源应返回已注册键值");
 }
 
 /// 阶段 3：配置面 —— `from_env` 读真实 `FOUNDATIONX_CONFIGX_*`，`from_toml` / 构建器。
@@ -517,10 +453,7 @@ fn phase_config_plane() {
     assert!(!from_env.allow_empty_snapshot, "off 必须被解析为 false");
     std::env::remove_var(ENV_REDACT_SECRETS);
     std::env::remove_var(ENV_ALLOW_EMPTY_SNAPSHOT);
-    assert!(
-        std::env::var(ENV_REDACT_SECRETS).is_err(),
-        "收尾必须移除注入的环境变量"
-    );
+    assert!(std::env::var(ENV_REDACT_SECRETS).is_err(), "收尾必须移除注入的环境变量");
     assert!(
         std::env::var(ENV_ALLOW_EMPTY_SNAPSHOT).is_err(),
         "收尾必须移除 allow_empty_snapshot 环境变量"
@@ -529,15 +462,8 @@ fn phase_config_plane() {
     // 非法布尔值 → Invalid，且错误消息不得回显原始值。
     std::env::set_var(ENV_REDACT_SECRETS, "definitely-not-a-bool");
     let bad_bool = ConfigxConfig::from_env().expect_err("非法布尔值必须被拒绝");
-    assert_eq!(
-        bad_bool.kind(),
-        ErrorKind::Invalid,
-        "非法布尔值分类应为 Invalid"
-    );
-    assert!(
-        !bad_bool.to_string().contains("definitely-not-a-bool"),
-        "错误消息不得回显原始值"
-    );
+    assert_eq!(bad_bool.kind(), ErrorKind::Invalid, "非法布尔值分类应为 Invalid");
+    assert!(!bad_bool.to_string().contains("definitely-not-a-bool"), "错误消息不得回显原始值");
     std::env::remove_var(ENV_REDACT_SECRETS);
 
     // validate 恒通过（当前字段集合无约束）。
@@ -545,10 +471,7 @@ fn phase_config_plane() {
     from_env.validate().expect("合法配置必须通过校验");
 
     // 默认值穷尽解构（不写 `..`）：新增公开字段会在此处编译失败。
-    let ConfigxConfig {
-        redact_secrets,
-        allow_empty_snapshot,
-    } = ConfigxConfig::default();
+    let ConfigxConfig { redact_secrets, allow_empty_snapshot } = ConfigxConfig::default();
     hit("field", "ConfigxConfig::redact_secrets");
     assert!(redact_secrets, "默认 redact_secrets 应为 true");
     hit("field", "ConfigxConfig::allow_empty_snapshot");
@@ -558,17 +481,10 @@ fn phase_config_plane() {
     hit("fn", "ConfigxConfig::from_toml");
     let toml = ConfigxConfig::from_toml("redact_secrets = false\nallow_empty_snapshot = false\n")
         .expect("合法 TOML 必须可解析");
-    assert!(
-        !toml.redact_secrets && !toml.allow_empty_snapshot,
-        "TOML 应覆盖两个开关为 false"
-    );
+    assert!(!toml.redact_secrets && !toml.allow_empty_snapshot, "TOML 应覆盖两个开关为 false");
     let parse_error =
         ConfigxConfig::from_toml("redact_secrets = \n").expect_err("非法 TOML 必须被拒绝");
-    assert_eq!(
-        parse_error.kind(),
-        ErrorKind::Parse,
-        "TOML 语法错误分类应为 Parse"
-    );
+    assert_eq!(parse_error.kind(), ErrorKind::Parse, "TOML 语法错误分类应为 Parse");
 
     // 构建器：4 个公开方法 + ConfigxConfig::builder。
     hit("type", "ConfigxConfigBuilder");
@@ -582,20 +498,14 @@ fn phase_config_plane() {
     hit("fn", "ConfigxConfigBuilder::allow_empty_snapshot");
     hit("fn", "ConfigxConfigBuilder::build");
     assert!(built.redact_secrets, "构建器应保留 redact_secrets=true");
-    assert!(
-        !built.allow_empty_snapshot,
-        "构建器应保留 allow_empty_snapshot=false"
-    );
+    assert!(!built.allow_empty_snapshot, "构建器应保留 allow_empty_snapshot=false");
 
     hit("fn", "ConfigxConfig::builder");
     let via_builder = ConfigxConfig::builder()
         .allow_empty_snapshot(true)
         .build()
         .expect("构建器产出的配置必须合法");
-    assert!(
-        via_builder.allow_empty_snapshot,
-        "builder() 应保留 allow_empty_snapshot=true"
-    );
+    assert!(via_builder.allow_empty_snapshot, "builder() 应保留 allow_empty_snapshot=true");
 }
 
 /// 阶段 4：真实文件面（`KEY=VALUE` 文件 + TOML 文件 + 真实 I/O 失败）。
@@ -614,35 +524,15 @@ fn phase_file_plane() -> (PathBuf, PathBuf) {
     hit("fn", "FileSource::path");
     assert_eq!(source.path(), kv_path.as_path(), "FileSource 路径应匹配");
     let loaded = source.load().expect("真实文件必须可加载");
-    assert_eq!(
-        loaded.get("HOST").map(String::as_str),
-        Some("db.local"),
-        "HOST 应为 db.local"
-    );
-    assert_eq!(
-        loaded.get("PORT").map(String::as_str),
-        Some("5432"),
-        "引号应去掉一层"
-    );
+    assert_eq!(loaded.get("HOST").map(String::as_str), Some("db.local"), "HOST 应为 db.local");
+    assert_eq!(loaded.get("PORT").map(String::as_str), Some("5432"), "引号应去掉一层");
 
     // —— parse_key_value_file（同一份真实文本）——
     hit("fn", "parse_key_value_file");
     let parsed = parse_key_value_file(kv_text).expect("合法 KEY=VALUE 文本必须可解析");
-    assert_eq!(
-        parsed.get("HOST").map(String::as_str),
-        Some("db.local"),
-        "解析 HOST 应为 db.local"
-    );
-    assert_eq!(
-        parsed.get("PORT").map(String::as_str),
-        Some("5432"),
-        "解析 PORT 应为 5432"
-    );
-    assert_eq!(
-        parsed.get("EMPTY").map(String::as_str),
-        Some(""),
-        "解析 EMPTY 应为空字符串"
-    );
+    assert_eq!(parsed.get("HOST").map(String::as_str), Some("db.local"), "解析 HOST 应为 db.local");
+    assert_eq!(parsed.get("PORT").map(String::as_str), Some("5432"), "解析 PORT 应为 5432");
+    assert_eq!(parsed.get("EMPTY").map(String::as_str), Some(""), "解析 EMPTY 应为空字符串");
     assert_eq!(
         parsed.get("secret:token").map(String::as_str),
         Some("s3cr3t-raw"),
@@ -651,69 +541,37 @@ fn phase_file_plane() -> (PathBuf, PathBuf) {
 
     // 拒绝路径：非注释行缺 `=` / 键为空；错误消息只带行号，不回显原始行。
     let missing_separator = parse_key_value_file("looks-secret\n").expect_err("缺分隔符必须被拒绝");
-    assert_eq!(
-        missing_separator.kind(),
-        ErrorKind::Invalid,
-        "缺分隔符应报 Invalid"
-    );
-    assert!(
-        missing_separator.to_string().contains("第 1 行"),
-        "错误消息应包含行号"
-    );
-    assert!(
-        !missing_separator.to_string().contains("looks-secret"),
-        "不得回显原始行"
-    );
+    assert_eq!(missing_separator.kind(), ErrorKind::Invalid, "缺分隔符应报 Invalid");
+    assert!(missing_separator.to_string().contains("第 1 行"), "错误消息应包含行号");
+    assert!(!missing_separator.to_string().contains("looks-secret"), "不得回显原始行");
     let empty_key = parse_key_value_file("=v\n").expect_err("空键必须被拒绝");
     assert_eq!(empty_key.kind(), ErrorKind::Invalid, "空键应报 Invalid");
 
     // —— 真实 TOML 文件 → ConfigxConfig::from_toml ——
     let toml_path = dir.join("config.toml");
-    std::fs::write(
-        &toml_path,
-        "redact_secrets = false\nallow_empty_snapshot = true\n",
-    )
-    .expect("写 TOML 文件必须成功");
+    std::fs::write(&toml_path, "redact_secrets = false\nallow_empty_snapshot = true\n")
+        .expect("写 TOML 文件必须成功");
     let toml_text = std::fs::read_to_string(&toml_path).expect("读 TOML 文件必须成功");
     let from_file = ConfigxConfig::from_toml(&toml_text).expect("TOML 文件内容必须可解析");
     assert!(!from_file.redact_secrets, "TOML 文件应禁用 redact_secrets");
 
     // —— 真实 I/O 失败 → ConfigxError::Io，并保留底层 source ——
     let absent_path = dir.join("does-not-exist.conf");
-    let io_error = FileSource::new(&absent_path)
-        .load()
-        .expect_err("读取不存在的文件必须失败");
-    assert_eq!(
-        io_error.kind(),
-        ErrorKind::Invalid,
-        "缺文件 I/O 错误分类应为 Invalid"
-    );
-    assert!(
-        std::error::Error::source(&io_error).is_some(),
-        "I/O 错误必须保留底层 source"
-    );
+    let io_error = FileSource::new(&absent_path).load().expect_err("读取不存在的文件必须失败");
+    assert_eq!(io_error.kind(), ErrorKind::Invalid, "缺文件 I/O 错误分类应为 Invalid");
+    assert!(std::error::Error::source(&io_error).is_some(), "I/O 错误必须保留底层 source");
 
     hit("type", "GlobalFileSource");
     let global_missing = GlobalFileSource::new(&absent_path);
     hit("fn", "GlobalFileSource::new");
     hit("fn", "GlobalFileSource::path");
-    assert_eq!(
-        global_missing.path(),
-        absent_path.as_path(),
-        "GlobalFileSource 路径应匹配"
-    );
+    assert_eq!(global_missing.path(), absent_path.as_path(), "GlobalFileSource 路径应匹配");
     assert!(
-        global_missing
-            .load()
-            .expect("全局源缺文件必须成功")
-            .is_empty(),
+        global_missing.load().expect("全局源缺文件必须成功").is_empty(),
         "全局源缺文件应返回空映射"
     );
     hit("const", "ENV_GLOBAL_FILE");
-    assert!(
-        ENV_GLOBAL_FILE.starts_with(CONFIGX_ENV_PREFIX),
-        "ENV_GLOBAL_FILE 必须带前缀"
-    );
+    assert!(ENV_GLOBAL_FILE.starts_with(CONFIGX_ENV_PREFIX), "ENV_GLOBAL_FILE 必须带前缀");
     hit("fn", "resolve_global_file_path_from_env");
     let resolved = resolve_global_file_path_from_env(
         "e2eapp",
@@ -723,11 +581,7 @@ fn phase_file_plane() -> (PathBuf, PathBuf) {
         )],
     )
     .expect("覆盖路径必须可解析");
-    assert_eq!(
-        resolved.as_os_str(),
-        "/tmp/e2e-global.conf",
-        "覆盖路径应原样返回"
-    );
+    assert_eq!(resolved.as_os_str(), "/tmp/e2e-global.conf", "覆盖路径应原样返回");
     hit("fn", "resolve_global_file_path");
     // 真实调用（读进程环境 ENV_GLOBAL_FILE），而非仅取函数指针——
     // 取指针不产生执行，E2E 覆盖核对器的执行计数会判 0（本用例原缺陷）。
@@ -777,11 +631,7 @@ fn phase_store_plane(kv_path: &Path) {
     hit("fn", "ConfigxStore::get");
     assert_eq!(store.get("HOST"), Some("env-host"), "环境源必须覆盖文件源");
     assert_eq!(store.get("PORT"), Some("9999"), "环境源 PORT 应为 9999");
-    assert_eq!(
-        store.get("secret:token"),
-        Some("s3cr3t-raw"),
-        "低优先级层独有键必须保留"
-    );
+    assert_eq!(store.get("secret:token"), Some("s3cr3t-raw"), "低优先级层独有键必须保留");
 
     hit("fn", "ConfigxStore::contains_key");
     assert!(store.contains_key("HOST"), "应包含 HOST 键");
@@ -803,11 +653,7 @@ fn phase_store_plane(kv_path: &Path) {
     hit("fn", "ConfigxStore::health_check");
     let health = store.health_check().expect("health_check 当前不产生错误");
     hit("type", "ConfigxHealth");
-    let ConfigxHealth {
-        sources,
-        keys,
-        healthy,
-    } = health;
+    let ConfigxHealth { sources, keys, healthy } = health;
     hit("field", "ConfigxHealth::sources");
     assert_eq!(sources, 3, "健康状态源数应为 3");
     hit("field", "ConfigxHealth::keys");
@@ -817,51 +663,27 @@ fn phase_store_plane(kv_path: &Path) {
 
     // —— 类型化读取：成功 / 缺失 / 类型不匹配 ——
     hit("fn", "ConfigxStore::get_typed");
-    let port = store
-        .get_typed::<u16>("PORT")
-        .expect("数值字面量必须能转成 u16");
+    let port = store.get_typed::<u16>("PORT").expect("数值字面量必须能转成 u16");
     assert_eq!(port, 9999, "PORT 应解析为 9999");
-    let token = store
-        .get_typed::<String>("secret:token")
-        .expect("裸字符串必须能转成 String");
+    let token = store.get_typed::<String>("secret:token").expect("裸字符串必须能转成 String");
     assert_eq!(token, "s3cr3t-raw", "secret:token 原值应匹配");
     let missing = store.get_typed::<u16>("nope").expect_err("缺失键必须报错");
     assert_eq!(missing.kind(), ErrorKind::Missing, "缺失键分类应为 Missing");
-    let mismatch = store
-        .get_typed::<u16>("secret:token")
-        .expect_err("非数值必须报类型不匹配");
-    assert_eq!(
-        mismatch.kind(),
-        ErrorKind::TypeMismatch,
-        "类型不匹配分类应为 TypeMismatch"
-    );
-    assert!(
-        !mismatch.to_string().contains("s3cr3t-raw"),
-        "类型错误不得回显配置值"
-    );
+    let mismatch = store.get_typed::<u16>("secret:token").expect_err("非数值必须报类型不匹配");
+    assert_eq!(mismatch.kind(), ErrorKind::TypeMismatch, "类型不匹配分类应为 TypeMismatch");
+    assert!(!mismatch.to_string().contains("s3cr3t-raw"), "类型错误不得回显配置值");
 
     // —— 脱敏：`get` 返回原始值，展示路径才脱敏 ——
     let debug_text = format!("{store:?}");
     assert!(debug_text.contains(REDACTED_VALUE), "Debug 必须含脱敏占位");
-    assert!(
-        !debug_text.contains("s3cr3t-raw"),
-        "Debug 不得泄漏原始敏感值"
-    );
+    assert!(!debug_text.contains("s3cr3t-raw"), "Debug 不得泄漏原始敏感值");
     hit("fn", "is_secret_key");
     assert!(is_secret_key("secret:token"), "secret: 前缀键应判为敏感");
     assert!(!is_secret_key("HOST"), "普通键不应判为敏感");
     // 说明：`redact_value<'a>` 是带显式生命周期的自由函数，仍属公开面；真实调用后登记。
     hit("fn", "redact_value");
-    assert_eq!(
-        redact_value("secret:token", "s3cr3t-raw"),
-        REDACTED_VALUE,
-        "敏感值应被脱敏"
-    );
-    assert_eq!(
-        redact_value("HOST", "env-host"),
-        "env-host",
-        "非敏感值应原样返回"
-    );
+    assert_eq!(redact_value("secret:token", "s3cr3t-raw"), REDACTED_VALUE, "敏感值应被脱敏");
+    assert_eq!(redact_value("HOST", "env-host"), "env-host", "非敏感值应原样返回");
     hit("fn", "redact_map");
     let redacted = redact_map(&snapshot);
     assert_eq!(
@@ -869,16 +691,8 @@ fn phase_store_plane(kv_path: &Path) {
         Some(REDACTED_VALUE),
         "敏感键在脱敏映射中应为占位符"
     );
-    assert_eq!(
-        redacted.get("HOST").map(String::as_str),
-        Some("env-host"),
-        "非敏感键必须原样保留"
-    );
-    assert_eq!(
-        store.get("secret:token"),
-        Some("s3cr3t-raw"),
-        "读取永远返回原始值"
-    );
+    assert_eq!(redacted.get("HOST").map(String::as_str), Some("env-host"), "非敏感键必须原样保留");
+    assert_eq!(store.get("secret:token"), Some("s3cr3t-raw"), "读取永远返回原始值");
 
     // —— 视图：子集快照与一致性比较 ——
     hit("fn", "subset_snapshot");
@@ -886,30 +700,14 @@ fn phase_store_plane(kv_path: &Path) {
     assert_eq!(subset.len(), 2, "缺失键只是被跳过");
     hit("fn", "try_subset_snapshot");
     let tried = try_subset_snapshot(&store, &["HOST"]).expect("合法键必须成功");
-    assert_eq!(
-        tried.get("HOST").map(String::as_str),
-        Some("env-host"),
-        "子集快照 HOST 值应匹配"
-    );
+    assert_eq!(tried.get("HOST").map(String::as_str), Some("env-host"), "子集快照 HOST 值应匹配");
     let bad_key = try_subset_snapshot(&store, &[""]).expect_err("空键必须被拒绝");
     assert_eq!(bad_key.kind(), ErrorKind::Invalid, "空键分类应为 Invalid");
-    assert!(
-        subset_snapshot(&store, &[""]).is_empty(),
-        "非法键折叠为空快照"
-    );
+    assert!(subset_snapshot(&store, &[""]).is_empty(), "非法键折叠为空快照");
     hit("fn", "snapshots_agree");
-    assert!(
-        snapshots_agree(&snapshot, &subset, &["HOST", "secret:token"]),
-        "共有键应一致"
-    );
-    assert!(
-        !snapshots_agree(&snapshot, &subset, &["shared.only"]),
-        "子集缺失键应不一致"
-    );
-    assert!(
-        snapshots_agree(&snapshot, &subset, &["absent"]),
-        "两侧都缺失也算一致"
-    );
+    assert!(snapshots_agree(&snapshot, &subset, &["HOST", "secret:token"]), "共有键应一致");
+    assert!(!snapshots_agree(&snapshot, &subset, &["shared.only"]), "子集缺失键应不一致");
+    assert!(snapshots_agree(&snapshot, &subset, &["absent"]), "两侧都缺失也算一致");
 
     // —— 差异视图 ——
     hit("fn", "diff_snapshots");
@@ -925,11 +723,7 @@ fn phase_store_plane(kv_path: &Path) {
     assert!(!diff.is_empty(), "差异视图不应为空");
     hit("fn", "ConfigDiff::total_changes");
     assert_eq!(diff.total_changes(), 3, "总变更数应为 3");
-    let ConfigDiff {
-        only_left,
-        only_right,
-        changed,
-    } = diff;
+    let ConfigDiff { only_left, only_right, changed } = diff;
     hit("field", "ConfigDiff::only_left");
     assert_eq!(only_left, vec!["b".to_string()], "only_left 应为 [b]");
     hit("field", "ConfigDiff::only_right");
@@ -940,38 +734,24 @@ fn phase_store_plane(kv_path: &Path) {
     // —— 失败不改状态：新增一个缺失文件源后 reload 必须失败且快照/序号不变 ——
     store.register_source(FileSource::new("/no/such/configx_e2e_missing.conf"));
     let failed_reload = store.reload().expect_err("缺失文件必须让 reload 失败");
-    assert_eq!(
-        failed_reload.kind(),
-        ErrorKind::Invalid,
-        "缺文件 reload 应报 Invalid"
-    );
+    assert_eq!(failed_reload.kind(), ErrorKind::Invalid, "缺文件 reload 应报 Invalid");
     assert_eq!(store.generation(), 1, "失败的 reload 不得推进 generation");
     assert_eq!(store.get("HOST"), Some("env-host"), "旧快照必须完整保留");
     assert_eq!(store.snapshot(), snapshot, "旧 Arc 视图不得被替换");
 
     // —— 空快照策略：allow_empty_snapshot=false 时拒绝空合并结果 ——
-    let strict_config = ConfigxConfig::builder()
-        .allow_empty_snapshot(false)
-        .build()
-        .expect("合法配置必须可构建");
+    let strict_config =
+        ConfigxConfig::builder().allow_empty_snapshot(false).build().expect("合法配置必须可构建");
     hit("fn", "ConfigxStore::from_config");
     let mut strict_store =
         ConfigxStore::from_config(strict_config).expect("合法配置必须可构造存储");
     hit("fn", "MemorySource::new");
     strict_store.register_source(MemorySource::new());
     let conflict = strict_store.reload().expect_err("空快照必须被拒绝");
-    assert_eq!(
-        conflict.kind(),
-        ErrorKind::Conflict,
-        "拒绝空快照应报 Conflict"
-    );
+    assert_eq!(conflict.kind(), ErrorKind::Conflict, "拒绝空快照应报 Conflict");
     assert!(strict_store.is_empty(), "严格模式拒绝后存储仍为空");
     let ping_error = strict_store.ping().expect_err("无源加载 → ping 必须失败");
-    assert_eq!(
-        ping_error.kind(),
-        ErrorKind::Unavailable,
-        "未加载成功时 ping 应报 Unavailable"
-    );
+    assert_eq!(ping_error.kind(), ErrorKind::Unavailable, "未加载成功时 ping 应报 Unavailable");
     assert!(ping_error.is_retryable(), "Unavailable 是唯一可重试分类");
 
     // —— 链式注册 ——
@@ -985,10 +765,8 @@ fn phase_store_plane(kv_path: &Path) {
     hit("fn", "LayeredConfig::new");
     let mut layered = LayeredConfig::new();
     hit("fn", "LayeredConfig::with_source");
-    layered = layered.with_source(Arc::new(MemorySource::from_pairs([
-        ("k", "low"),
-        ("only_low", "1"),
-    ])));
+    layered =
+        layered.with_source(Arc::new(MemorySource::from_pairs([("k", "low"), ("only_low", "1")])));
     hit("fn", "LayeredConfig::push");
     layered.push(Arc::new(MemorySource::from_pairs([("k", "high")])));
     hit("fn", "LayeredConfig::len");
@@ -997,24 +775,13 @@ fn phase_store_plane(kv_path: &Path) {
     assert!(!layered.is_empty(), "非空分层配置不应为空");
     hit("fn", "LayeredConfig::load_merged");
     let merged = layered.load_merged().expect("两层必须合并成功");
-    assert_eq!(
-        merged.get("k").map(String::as_str),
-        Some("high"),
-        "高层应覆盖低层"
-    );
-    assert_eq!(
-        merged.get("only_low").map(String::as_str),
-        Some("1"),
-        "低层独有键应保留"
-    );
+    assert_eq!(merged.get("k").map(String::as_str), Some("high"), "高层应覆盖低层");
+    assert_eq!(merged.get("only_low").map(String::as_str), Some("1"), "低层独有键应保留");
     let empty_layered = LayeredConfig::new();
     assert!(empty_layered.is_empty(), "新建分层配置应为空");
     assert_eq!(empty_layered.len(), 0, "空分层配置长度应为 0");
     assert!(
-        empty_layered
-            .load_merged()
-            .expect("空层合并必须成功")
-            .is_empty(),
+        empty_layered.load_merged().expect("空层合并必须成功").is_empty(),
         "空层合并结果应为空"
     );
 
@@ -1028,9 +795,7 @@ fn phase_store_plane(kv_path: &Path) {
     hit("fn", "ConfigxStore::notifier");
     let notifier = watch_store.notifier();
     assert_eq!(
-        subscription
-            .wait_timeout_outcome(Duration::from_millis(10))
-            .expect("等待不得报错"),
+        subscription.wait_timeout_outcome(Duration::from_millis(10)).expect("等待不得报错"),
         ConfigWaitOutcome::TimedOut,
         "未变更时必须是 TimedOut"
     );
@@ -1048,19 +813,13 @@ fn phase_store_plane(kv_path: &Path) {
         ConfigWaitOutcome::Closed,
         "关闭后应收到 Closed"
     );
-    assert!(
-        watch_store.reload().is_err(),
-        "总线关闭后 reload 必须失败（失败不改状态）"
-    );
+    assert!(watch_store.reload().is_err(), "总线关闭后 reload 必须失败（失败不改状态）");
 
     // 收尾移除本阶段注入的环境变量。
     std::env::remove_var(&host_var);
     std::env::remove_var(&port_var);
     assert!(std::env::var(&host_var).is_err(), "收尾必须移除环境变量");
-    assert!(
-        std::env::var(&port_var).is_err(),
-        "收尾必须移除 PORT 环境变量"
-    );
+    assert!(std::env::var(&port_var).is_err(), "收尾必须移除 PORT 环境变量");
 }
 
 /// 阶段 6：变更通知面（独立 `ConfigWatch` + 5 个订阅方法 + 三种结果形态）。
@@ -1080,18 +839,13 @@ fn phase_watch_plane() {
     // 无变更 → TimedOut（确定性判据，不依赖休眠后的墙钟猜测）。
     hit("fn", "ConfigSubscription::wait_timeout_outcome");
     assert_eq!(
-        subscription
-            .wait_timeout_outcome(Duration::from_millis(10))
-            .expect("等待不得报错"),
+        subscription.wait_timeout_outcome(Duration::from_millis(10)).expect("等待不得报错"),
         ConfigWaitOutcome::TimedOut,
         "无变更限时等待应返回 TimedOut"
     );
     hit("fn", "ConfigSubscription::wait_timeout");
     assert!(
-        subscription
-            .wait_timeout(Duration::from_millis(1))
-            .expect("等待不得报错")
-            .is_none(),
+        subscription.wait_timeout(Duration::from_millis(1)).expect("等待不得报错").is_none(),
         "无变更兼容限时等待应返回 None"
     );
 
@@ -1124,15 +878,9 @@ fn phase_watch_plane() {
         ConfigWaitOutcome::Closed,
         "关闭后 wait_outcome 应返回 Closed"
     );
+    assert!(subscription.wait().expect("等待不得报错").is_none(), "关闭后 wait 应返回 None");
     assert!(
-        subscription.wait().expect("等待不得报错").is_none(),
-        "关闭后 wait 应返回 None"
-    );
-    assert!(
-        subscription
-            .wait_timeout(Duration::from_millis(1))
-            .expect("等待不得报错")
-            .is_none(),
+        subscription.wait_timeout(Duration::from_millis(1)).expect("等待不得报错").is_none(),
         "关闭后 wait_timeout 应返回 None"
     );
     assert!(watch.notify().is_err(), "关闭后广播必须失败");
@@ -1145,10 +893,7 @@ fn phase_env_plane() {
     hit("fn", "EnvSource::prefix");
     let empty_prefix = EnvSource::new("");
     assert_eq!(empty_prefix.prefix(), "", "空前缀应原样返回");
-    assert!(
-        empty_prefix.load().expect("空前缀必须合法").is_empty(),
-        "空前缀不得吞整张环境变量表"
-    );
+    assert!(empty_prefix.load().expect("空前缀必须合法").is_empty(), "空前缀不得吞整张环境变量表");
 
     let prefix = unique_env_prefix();
     let source = EnvSource::new(&prefix);
@@ -1172,10 +917,7 @@ fn phase_env_plane() {
     std::env::remove_var(&host_var);
     std::env::remove_var(&port_var);
     assert!(std::env::var(&host_var).is_err(), "收尾必须移除环境变量");
-    assert!(
-        std::env::var(&port_var).is_err(),
-        "收尾必须移除 PORT 环境变量"
-    );
+    assert!(std::env::var(&port_var).is_err(), "收尾必须移除 PORT 环境变量");
 
     // 依赖注入路径：前缀剥离规则与生产路径一致。
     hit("fn", "EnvSource::load_from_iter");
@@ -1186,11 +928,7 @@ fn phase_env_plane() {
             (prefix, "skip"),
         ])
         .expect("注入路径必须成功");
-    assert_eq!(
-        injected.get("X").map(String::as_str),
-        Some("1"),
-        "匹配前缀的键应被加载"
-    );
+    assert_eq!(injected.get("X").map(String::as_str), Some("1"), "匹配前缀的键应被加载");
     assert_eq!(injected.len(), 1, "异前缀与前缀本身都必须被跳过");
 }
 

@@ -76,9 +76,7 @@ impl LayeredConfig {
 impl fmt::Debug for LayeredConfig {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         // 只报告层数，不展开任何值。
-        f.debug_struct("LayeredConfig")
-            .field("layers", &self.sources.len())
-            .finish()
+        f.debug_struct("LayeredConfig").field("layers", &self.sources.len()).finish()
     }
 }
 
@@ -129,16 +127,8 @@ mod tests {
         assert!(!layered.is_empty());
 
         let merged = layered.load_merged().expect("合并必须成功");
-        assert_eq!(
-            merged.get("a").map(String::as_str),
-            Some("1"),
-            "先注册独有的键保留"
-        );
-        assert_eq!(
-            merged.get("b").map(String::as_str),
-            Some("2"),
-            "同键后注册者覆盖"
-        );
+        assert_eq!(merged.get("a").map(String::as_str), Some("1"), "先注册独有的键保留");
+        assert_eq!(merged.get("b").map(String::as_str), Some("2"), "同键后注册者覆盖");
         assert_eq!(merged.get("c").map(String::as_str), Some("2"));
     }
 
@@ -157,12 +147,9 @@ mod tests {
 
     #[test]
     fn invalid_key_from_any_layer_fails_the_whole_merge() {
-        let layered = LayeredConfig::new()
-            .with_source(memory(&[("good", "1")]))
-            .with_source(Arc::new(RawSource(HashMap::from([(
-                "bad\nkey".to_string(),
-                "2".to_string(),
-            )]))));
+        let layered = LayeredConfig::new().with_source(memory(&[("good", "1")])).with_source(
+            Arc::new(RawSource(HashMap::from([("bad\nkey".to_string(), "2".to_string())]))),
+        );
         let error = layered.load_merged().expect_err("非法键必须整体失败");
         assert_eq!(error.kind(), ErrorKind::Invalid);
     }
@@ -184,9 +171,6 @@ mod tests {
             .with_source(memory(&[("b", "2")]));
         let rendered = format!("{layered:?}");
         assert_eq!(rendered, "LayeredConfig { layers: 2 }");
-        assert!(
-            !rendered.contains("top-secret"),
-            "不得展开任何值：{rendered}"
-        );
+        assert!(!rendered.contains("top-secret"), "不得展开任何值：{rendered}");
     }
 }

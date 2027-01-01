@@ -71,9 +71,7 @@ mod tests {
     #[test]
     fn subset_of_empty_key_list_is_empty_map() {
         let store = store_with(&[("a", "1")]);
-        assert!(try_subset_snapshot(&store, &[])
-            .expect("空请求合法")
-            .is_empty());
+        assert!(try_subset_snapshot(&store, &[]).expect("空请求合法").is_empty());
         assert!(subset_snapshot(&store, &[]).is_empty());
     }
 
@@ -114,10 +112,7 @@ mod tests {
         assert!(!snapshots_agree(&left, &right, &["a"]));
 
         let empty = BTreeMap::new();
-        assert!(
-            !snapshots_agree(&left, &empty, &["a"]),
-            "一侧缺失另一侧存在时必须判为不一致"
-        );
+        assert!(!snapshots_agree(&left, &empty, &["a"]), "一侧缺失另一侧存在时必须判为不一致");
         assert!(snapshots_agree(&left, &empty, &[]), "空键列表恒为真");
     }
 }

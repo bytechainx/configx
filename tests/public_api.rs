@@ -50,16 +50,10 @@ fn error_kind_and_retryability() {
     assert_eq!(invalid.kind(), ErrorKind::Invalid);
     assert!(!invalid.is_retryable());
     assert_eq!(ConfigxError::missing("k").kind(), ErrorKind::Missing);
-    assert_eq!(
-        ConfigxError::type_mismatch("k").kind(),
-        ErrorKind::TypeMismatch
-    );
+    assert_eq!(ConfigxError::type_mismatch("k").kind(), ErrorKind::TypeMismatch);
     assert_eq!(ConfigxError::conflict("k").kind(), ErrorKind::Conflict);
     assert_eq!(ConfigxError::parse("k").kind(), ErrorKind::Parse);
-    assert_eq!(
-        ConfigxError::unsupported("k").kind(),
-        ErrorKind::Unsupported
-    );
+    assert_eq!(ConfigxError::unsupported("k").kind(), ErrorKind::Unsupported);
 
     // 只有「源暂不可用」可重试。
     let unavailable = ConfigxError::unavailable("没有源");
@@ -67,16 +61,11 @@ fn error_kind_and_retryability() {
     assert!(unavailable.is_retryable());
 
     // I/O 失败（文件缺失等）需要人工修复，不属于瞬时故障。
-    let io = ConfigxError::io(
-        "读取失败",
-        std::io::Error::new(std::io::ErrorKind::NotFound, "gone"),
-    );
+    let io =
+        ConfigxError::io("读取失败", std::io::Error::new(std::io::ErrorKind::NotFound, "gone"));
     assert_eq!(io.kind(), ErrorKind::Invalid);
     assert!(!io.is_retryable());
-    assert!(
-        std::error::Error::source(&io).is_some(),
-        "必须保留底层 I/O 错误"
-    );
+    assert!(std::error::Error::source(&io).is_some(), "必须保留底层 I/O 错误");
 }
 
 #[test]
@@ -95,10 +84,7 @@ fn redaction_helpers_are_pure_and_prefix_based() {
     entries.insert("secret:token".to_string(), "hidden".to_string());
     let redacted = redact_map(&entries);
     assert_eq!(redacted.get("plain").map(String::as_str), Some("visible"));
-    assert_eq!(
-        redacted.get("secret:token").map(String::as_str),
-        Some("***")
-    );
+    assert_eq!(redacted.get("secret:token").map(String::as_str), Some("***"));
 }
 
 #[test]
@@ -110,10 +96,7 @@ fn typed_read_and_health_check() {
     assert_eq!(store.get_typed::<u16>("app.port").unwrap(), 5432);
     assert_eq!(store.get_typed::<String>("app.host").unwrap(), "db.local");
     assert!(store.get_typed::<bool>("app.tls").unwrap());
-    assert_eq!(
-        store.get_typed::<Vec<String>>("app.hosts").unwrap(),
-        vec!["a", "b"]
-    );
+    assert_eq!(store.get_typed::<Vec<String>>("app.hosts").unwrap(), vec!["a", "b"]);
 
     let health = store.health_check().unwrap();
     assert_eq!(health.sources, 1);
@@ -131,17 +114,11 @@ fn missing_and_type_mismatch_errors_do_not_leak_values() {
 
     let mismatch = store.get_typed::<u16>("app.host").unwrap_err();
     assert_eq!(mismatch.kind(), ErrorKind::TypeMismatch);
-    assert!(
-        !mismatch.to_string().contains("db.local"),
-        "错误消息不得回显配置值"
-    );
+    assert!(!mismatch.to_string().contains("db.local"), "错误消息不得回显配置值");
 
     let secret_mismatch = store.get_typed::<u16>("secret:token").unwrap_err();
     assert_eq!(secret_mismatch.kind(), ErrorKind::TypeMismatch);
-    assert!(
-        !secret_mismatch.to_string().contains("top-secret"),
-        "错误消息不得回显敏感值"
-    );
+    assert!(!secret_mismatch.to_string().contains("top-secret"), "错误消息不得回显敏感值");
 }
 
 #[test]
@@ -170,17 +147,11 @@ fn store_debug_redacts_by_default_and_can_be_disabled() {
     assert!(!debug.contains("top-secret"));
     assert!(debug.contains("db.local"), "非敏感值应保持可读");
 
-    let config = ConfigxConfig::builder()
-        .redact_secrets(false)
-        .build()
-        .unwrap();
+    let config = ConfigxConfig::builder().redact_secrets(false).build().unwrap();
     let mut open = ConfigxStore::from_config(config).unwrap();
     open.register_source(MemorySource::from_pairs([("secret:token", "top-secret")]));
     open.reload().unwrap();
-    assert!(
-        format!("{open:?}").contains("top-secret"),
-        "关闭脱敏后应输出原始值"
-    );
+    assert!(format!("{open:?}").contains("top-secret"), "关闭脱敏后应输出原始值");
 }
 
 #[test]

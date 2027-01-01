@@ -53,10 +53,7 @@ mod tests {
         for key in ["a\nb", "a\rb", "a\tb", "a\u{7}b"] {
             let error = validate_key(key).expect_err("控制字符必须被拒绝");
             assert_eq!(error.kind(), ErrorKind::Invalid);
-            assert!(
-                error.to_string().contains("控制字符"),
-                "键 {key:?} 的实际消息：{error}"
-            );
+            assert!(error.to_string().contains("控制字符"), "键 {key:?} 的实际消息：{error}");
         }
     }
 

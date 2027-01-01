@@ -98,11 +98,7 @@ mod tests {
 
         let subset = crate::try_subset_snapshot(&store, &["app.port"]).expect("子集合法");
         assert!(crate::subset_snapshot(&store, &["app.port"]).contains_key("app.port"));
-        assert!(crate::snapshots_agree(
-            &subset,
-            &store.snapshot(),
-            &["app.port"]
-        ));
+        assert!(crate::snapshots_agree(&subset, &store.snapshot(), &["app.port"]));
         assert!(
             !crate::diff_snapshots(&subset, &store.snapshot()).is_empty(),
             "子集相对完整快照在被排除的键上应有差异"
@@ -113,18 +109,10 @@ mod tests {
             "覆盖全部键时差异必须为空"
         );
 
-        assert_eq!(
-            crate::redact_value("secret:token", "v"),
-            crate::REDACTED_VALUE
-        );
+        assert_eq!(crate::redact_value("secret:token", "v"), crate::REDACTED_VALUE);
         assert!(crate::is_secret_key(crate::SECRET_KEY_PREFIX));
-        assert_eq!(
-            crate::ErrorKind::Invalid,
-            crate::ConfigxError::invalid("x").kind()
-        );
-        assert!(crate::parse_key_value_file("A=1\n")
-            .expect("解析成功")
-            .contains_key("A"));
+        assert_eq!(crate::ErrorKind::Invalid, crate::ConfigxError::invalid("x").kind());
+        assert!(crate::parse_key_value_file("A=1\n").expect("解析成功").contains_key("A"));
         assert_eq!(
             crate::ConfigxConfig::default(),
             crate::ConfigxConfig::builder().build().expect("构建成功")

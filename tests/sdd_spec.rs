@@ -55,10 +55,7 @@ fn assert_positioning() {
 fn assert_data_and_key_governance() {
     // 键不做规范化：大小写敏感、按原样查询。
     let mut store = ConfigxStore::new();
-    store.register_source(MemorySource::from_pairs([
-        ("Key", "upper"),
-        ("key", "lower"),
-    ]));
+    store.register_source(MemorySource::from_pairs([("Key", "upper"), ("key", "lower")]));
     store.reload().unwrap();
     assert_eq!(store.get("Key"), Some("upper"));
     assert_eq!(store.get("key"), Some("lower"));
@@ -80,19 +77,11 @@ fn assert_data_and_key_governance() {
     boundary.reload().expect("512 字节键合法");
     let mut too_long = ConfigxStore::new();
     too_long.register_source(MemorySource::from_pairs([("k".repeat(513), "no")]));
-    assert_eq!(
-        too_long.reload().unwrap_err().kind(),
-        ErrorKind::Invalid,
-        "513 字节键必须被拒绝"
-    );
+    assert_eq!(too_long.reload().unwrap_err().kind(), ErrorKind::Invalid, "513 字节键必须被拒绝");
 
     // 快照按键升序，且是不可变的 `Arc` 视图。
     let mut ordered = ConfigxStore::new();
-    ordered.register_source(MemorySource::from_pairs([
-        ("c", "3"),
-        ("a", "1"),
-        ("b", "2"),
-    ]));
+    ordered.register_source(MemorySource::from_pairs([("c", "3"), ("a", "1"), ("b", "2")]));
     ordered.reload().unwrap();
     let snapshot = ordered.snapshot();
     assert_eq!(
@@ -116,10 +105,7 @@ fn assert_data_and_key_governance() {
     secret.register_source(MemorySource::from_pairs([("secret:token", "top-secret")]));
     secret.reload().unwrap();
     assert_eq!(secret.get("secret:token"), Some("top-secret"));
-    assert!(
-        !format!("{secret:?}").contains("top-secret"),
-        "Debug 必须脱敏"
-    );
+    assert!(!format!("{secret:?}").contains("top-secret"), "Debug 必须脱敏");
 }
 
 /// S-3：单写多读（读取 `&self` 可并发）；变更通知基于 `Condvar` 的 generation
@@ -127,9 +113,8 @@ fn assert_data_and_key_governance() {
 #[test]
 fn assert_concurrency_and_subscription() {
     let mut store = ConfigxStore::new();
-    let pairs: Vec<(String, String)> = (0..32)
-        .map(|index| (format!("k{index}"), format!("v{index}")))
-        .collect();
+    let pairs: Vec<(String, String)> =
+        (0..32).map(|index| (format!("k{index}"), format!("v{index}"))).collect();
     store.register_source(MemorySource::from_pairs(pairs));
     store.reload().unwrap();
 
@@ -167,9 +152,7 @@ fn assert_concurrency_and_subscription() {
 
     // 无变更时按调用方给定的 deadline 超时返回，不做无界阻塞。
     assert_eq!(
-        subscription
-            .wait_timeout_outcome(Duration::from_millis(10))
-            .unwrap(),
+        subscription.wait_timeout_outcome(Duration::from_millis(10)).unwrap(),
         ConfigWaitOutcome::TimedOut
     );
 }
@@ -179,10 +162,7 @@ fn assert_concurrency_and_subscription() {
 #[test]
 fn assert_config_governance() {
     assert_eq!(ENV_REDACT_SECRETS, "FOUNDATIONX_CONFIGX_REDACT_SECRETS");
-    assert_eq!(
-        ENV_ALLOW_EMPTY_SNAPSHOT,
-        "FOUNDATIONX_CONFIGX_ALLOW_EMPTY_SNAPSHOT"
-    );
+    assert_eq!(ENV_ALLOW_EMPTY_SNAPSHOT, "FOUNDATIONX_CONFIGX_ALLOW_EMPTY_SNAPSHOT");
 
     let config = ConfigxConfig::builder()
         .redact_secrets(true)
@@ -223,10 +203,7 @@ fn assert_acceptance() {
         "cargo test --all-targets",
         "cargo clippy --all-targets -- -D warnings",
     ] {
-        assert!(
-            standard.contains(command),
-            "验收命令 {command:?} 必须登记在 docs/标准.md"
-        );
+        assert!(standard.contains(command), "验收命令 {command:?} 必须登记在 docs/标准.md");
     }
     // 测试面覆盖清单同样登记在文档中，避免文档与测试脱节。
     assert!(standard.contains("tests/public_api.rs"));
@@ -256,10 +233,7 @@ fn assert_global_config_file() {
 
     let path = resolve_global_file_path_from_env(
         "sddapp",
-        [(
-            OsString::from(ENV_GLOBAL_FILE),
-            OsString::from("/tmp/sdd-global.conf"),
-        )],
+        [(OsString::from(ENV_GLOBAL_FILE), OsString::from("/tmp/sdd-global.conf"))],
     )
     .unwrap();
     assert_eq!(path.as_os_str(), "/tmp/sdd-global.conf");
@@ -272,10 +246,7 @@ fn assert_global_config_file() {
     assert!(store.is_empty(), "构造后不自动读家目录；缺文件贡献 0 键");
 }
 
-#[expect(
-    clippy::expect_used,
-    reason = "测试辅助函数读取 Cargo.toml 失败时立即终止测试"
-)]
+#[expect(clippy::expect_used, reason = "测试辅助函数读取 Cargo.toml 失败时立即终止测试")]
 fn package_version() -> String {
     let cargo = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"))
         .expect("Cargo.toml 必须存在");

@@ -179,9 +179,8 @@ impl ConfigxStore {
     ///
     /// 错误消息只包含键名与目标类型名，**不回显配置值**，避免敏感值进入日志。
     pub fn get_typed<T: DeserializeOwned>(&self, key: &str) -> ConfigxResult<T> {
-        let raw = self
-            .get(key)
-            .ok_or_else(|| ConfigxError::missing(format!("配置键不存在：{key}")))?;
+        let raw =
+            self.get(key).ok_or_else(|| ConfigxError::missing(format!("配置键不存在：{key}")))?;
         if let Ok(value) = serde_json::from_str::<T>(raw) {
             return Ok(value);
         }
@@ -298,25 +297,17 @@ mod tests {
 
     impl ScriptedSource {
         fn new(behavior: Behavior) -> Self {
-            Self {
-                behavior: Mutex::new(behavior),
-            }
+            Self { behavior: Mutex::new(behavior) }
         }
 
         fn set(&self, behavior: Behavior) {
-            *self
-                .behavior
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner) = behavior;
+            *self.behavior.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = behavior;
         }
     }
 
     impl ConfigSource for ScriptedSource {
         fn load(&self) -> ConfigxResult<HashMap<String, String>> {
-            let behavior = *self
-                .behavior
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let behavior = *self.behavior.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             match behavior {
                 Behavior::Pairs(pairs) => Ok(pairs
                     .iter()
@@ -397,11 +388,7 @@ mod tests {
         store.register_source(MemorySource::from_pairs([("a", "2")]));
         store.reload().expect("reload 成功");
 
-        assert_eq!(
-            before.get("a").map(String::as_str),
-            Some("1"),
-            "已取得的快照不可变"
-        );
+        assert_eq!(before.get("a").map(String::as_str), Some("1"), "已取得的快照不可变");
         assert_eq!(store.get("a"), Some("2"));
     }
 
@@ -423,10 +410,8 @@ mod tests {
 
     #[test]
     fn reload_rejects_empty_snapshot_and_keeps_previous() {
-        let config = ConfigxConfig::builder()
-            .allow_empty_snapshot(false)
-            .build()
-            .expect("构建成功");
+        let config =
+            ConfigxConfig::builder().allow_empty_snapshot(false).build().expect("构建成功");
         let source = Arc::new(ScriptedSource::new(Behavior::Pairs(&[("a", "1")])));
         let mut store = ConfigxStore::from_config(config).expect("from_config 成功");
         store.register_shared_source(Arc::<ScriptedSource>::clone(&source));
@@ -484,30 +469,20 @@ mod tests {
             vec!["a".to_string(), "b".to_string()]
         );
         // 非 JSON 文本按「字符串字面量」二次解析。
-        assert_eq!(
-            store.get_typed::<String>("host").expect("字符串回落"),
-            "db.local"
-        );
+        assert_eq!(store.get_typed::<String>("host").expect("字符串回落"), "db.local");
         // 数字文本转 String 也走回落分支。
         assert_eq!(store.get_typed::<String>("num").expect("数字回落"), "8080");
-        assert_eq!(
-            store.get_typed::<String>("quoted").expect("JSON 字符串"),
-            "trimmed"
-        );
+        assert_eq!(store.get_typed::<String>("quoted").expect("JSON 字符串"), "trimmed");
     }
 
     #[test]
     fn get_typed_reports_missing_and_type_mismatch_without_leaking_values() {
         let store = store_with(&[("host", "db.local")]);
 
-        let missing = store
-            .get_typed::<u16>("absent")
-            .expect_err("缺失键必须报错");
+        let missing = store.get_typed::<u16>("absent").expect_err("缺失键必须报错");
         assert_eq!(missing.kind(), ErrorKind::Missing);
 
-        let mismatch = store
-            .get_typed::<u16>("host")
-            .expect_err("类型不匹配必须报错");
+        let mismatch = store.get_typed::<u16>("host").expect_err("类型不匹配必须报错");
         assert_eq!(mismatch.kind(), ErrorKind::TypeMismatch);
         let rendered = mismatch.to_string();
         assert!(rendered.contains("host"), "应报告键名：{rendered}");
@@ -524,9 +499,7 @@ mod tests {
         store.reload().expect("reload 成功");
         assert_eq!(store.generation(), 1);
         assert_eq!(
-            subscription
-                .wait_timeout_outcome(Duration::from_millis(50))
-                .expect("等待成功"),
+            subscription.wait_timeout_outcome(Duration::from_millis(50)).expect("等待成功"),
             ConfigWaitOutcome::Changed(ConfigChange { generation: 1 })
         );
 
@@ -536,9 +509,7 @@ mod tests {
         store.notifier().notify().expect("手动通知成功");
         assert_eq!(store.generation(), 2);
         assert_eq!(
-            alias
-                .wait_timeout_outcome(Duration::from_millis(50))
-                .expect("等待成功"),
+            alias.wait_timeout_outcome(Duration::from_millis(50)).expect("等待成功"),
             ConfigWaitOutcome::Changed(ConfigChange { generation: 2 })
         );
     }
@@ -554,16 +525,10 @@ mod tests {
 
     #[test]
     fn debug_can_show_raw_values_when_redaction_disabled() {
-        let config = ConfigxConfig::builder()
-            .redact_secrets(false)
-            .build()
-            .expect("构建成功");
+        let config = ConfigxConfig::builder().redact_secrets(false).build().expect("构建成功");
         let mut store = ConfigxStore::from_config(config).expect("from_config 成功");
         store.register_source(MemorySource::from_pairs([("secret:token", "top-secret")]));
         store.reload().expect("reload 成功");
-        assert!(
-            format!("{store:?}").contains("top-secret"),
-            "关闭脱敏后 Debug 输出原始值"
-        );
+        assert!(format!("{store:?}").contains("top-secret"), "关闭脱敏后 Debug 输出原始值");
     }
 }

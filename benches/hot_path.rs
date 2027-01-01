@@ -59,18 +59,11 @@ fn main() {
         let snap = store.snapshot();
         // 原始读取 + 类型化读取
         black_box(snap.get("app.host"));
-        black_box(
-            store
-                .get_typed::<u16>("app.port")
-                .expect("类型化读取应成功"),
-        );
+        black_box(store.get_typed::<u16>("app.port").expect("类型化读取应成功"));
         // 差异比较
         black_box(diff_snapshots(&baseline, &snap));
         black_box(i);
     }
     let elapsed = start.elapsed();
-    println!(
-        "bench_configx_hot_path: iters={n} total={elapsed:?} per_iter={:?}",
-        elapsed / n
-    );
+    println!("bench_configx_hot_path: iters={n} total={elapsed:?} per_iter={:?}", elapsed / n);
 }

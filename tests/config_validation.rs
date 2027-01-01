@@ -30,11 +30,8 @@ fn defaults_are_valid_and_documented() {
 
 #[test]
 fn builder_overrides_fields() {
-    let config = ConfigxConfig::builder()
-        .redact_secrets(false)
-        .allow_empty_snapshot(false)
-        .build()
-        .unwrap();
+    let config =
+        ConfigxConfig::builder().redact_secrets(false).allow_empty_snapshot(false).build().unwrap();
     assert!(!config.redact_secrets);
     assert!(!config.allow_empty_snapshot);
     config.validate().expect("布尔字段无取值约束，校验必须通过");
@@ -73,11 +70,8 @@ allow_empty_snapshot = false
 
 #[test]
 fn config_round_trips_through_toml() {
-    let original = ConfigxConfig::builder()
-        .redact_secrets(false)
-        .allow_empty_snapshot(false)
-        .build()
-        .unwrap();
+    let original =
+        ConfigxConfig::builder().redact_secrets(false).allow_empty_snapshot(false).build().unwrap();
     let text = toml::to_string(&original).unwrap();
     let restored = ConfigxConfig::from_toml(&text).unwrap();
     assert_eq!(restored, original);
@@ -122,10 +116,7 @@ fn from_env_reads_prefixed_variables_and_rejects_bad_values() {
 #[test]
 fn config_error_messages_use_expected_prefixes() {
     let error: ConfigxError = ConfigxConfig::from_toml("=").unwrap_err();
-    assert!(
-        error.to_string().starts_with("解析失败: "),
-        "实际消息：{error}"
-    );
+    assert!(error.to_string().starts_with("解析失败: "), "实际消息：{error}");
 }
 
 fn clear_env() {
